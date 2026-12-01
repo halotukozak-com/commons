@@ -1,6 +1,7 @@
 package halotukozak.commons
 
 import halotukozak.commons.Branch.*
+import halotukozak.commons.raise.*
 
 import scala.util.{Failure, Success, Try}
 
@@ -144,6 +145,83 @@ class BranchTest extends munit.FunSuite:
   test("SingletonBranch: Either and Try have no such instance") {
     assert(!compiletime.testing.typeChecks("summon[SingletonBranch[[R] =>> Either[String, R]]]"))
     assert(!compiletime.testing.typeChecks("summon[SingletonBranch[Try]]"))
+  }
+
+  // --- !! goes through Branch ---
+
+  test("!!: Option raises null") {
+    assertEquals(option(some.!!), Some(1))
+    assertEquals(option(none.!!), None)
+  }
+
+  test("!!: Either raises its Left value") {
+    assertEquals(either[String, Int](right.!!), Right(1))
+    assertEquals(either[String, Int](left.!!), Left("e"))
+  }
+
+  test("!!: Try raises its exception") {
+    val boom = RuntimeException("boom")
+    def success: Try[Int] = Success(1)
+    def failure: Try[Int] = Failure(boom)
+    assertEquals(either[Throwable, Int](success.!!), Right(1))
+    assertEquals(either[Throwable, Int](failure.!!), Left(boom))
+    assertEquals(either[Throwable, List[Int]](List(success, failure).bindAll), Left(boom))
+  }
+
+  test("!!: Maybe raises null") {
+    assertEquals(nullable(present.!!), 1)
+    assert(nullable(absent.!!) == null)
+  }
+
+  test("!!: works for a user-defined Branch") {
+    final case class Box[A](value: A, full: Boolean)
+    given Branch[Box]:
+      type Error = String
+      type Failed[T] = Box[T]
+      type Wrapped[T] = Box[T]
+      def wrap[T](a: T): Box[T] = Box(a, full = true)
+      def fail[T](e: String): Box[T] = Box(null.asInstanceOf[T], full = false)
+      def unwrap[A](elem: Box[A]): A = elem.value
+      def isFailed[A](elem: Box[A]): Boolean = !elem.full
+      def error[A](elem: Box[A]): String = "empty box"
+
+    // the generic `!!` and `bindAll` come from the instance, no per-type overload needed
+    assertEquals(either[String, Int](Box(1, full = true).!!), Right(1))
+    assertEquals(either[String, Int](Box(1, full = false).!!), Left("empty box"))
+    assertEquals(either[String, List[Int]](List(Box(1, full = true), Box(2, full = true)).bindAll), Right(List(1, 2)))
+    assertEquals(either[String, List[Int]](List(Box(1, full = true), Box(2, full = false)).bindAll), Left("empty box"))
+    assertEquals(Box(1, full = false).toEither("e"), Left("e"))
+  }
+
+  test("!!: Some, Right and Left pick the container overload, not the nullable one") {
+    assertEquals(option(Some(1).!! + 1), Some(2))
+    assertEquals(either[String, Int](Right(1).!! + 1), Right(2))
+    assertEquals(either[String, Int](Left("e").!!), Left("e"))
+  }
+
+  test("!!: the argument is evaluated once") {
+    var evaluations = 0
+    def next: Option[Int] =
+      evaluations += 1
+      Some(evaluations)
+    assertEquals(option(next.!!), Some(1))
+    assertEquals(evaluations, 1)
+  }
+
+  // `syntax` guards a Maybe like `!!` does: every type is a subtype of `A | Null`, so a catch-all would accept them all.
+
+  test("syntax: compiles for what has a Branch instance, or a Maybe") {
+    assert(compiletime.testing.typeChecks("""some.isFailed"""))
+    assert(compiletime.testing.typeChecks("""right.toOption"""))
+    assert(compiletime.testing.typeChecks("""absent.isFailed"""))
+    assert(compiletime.testing.typeChecks("""present.toEither("e")"""))
+  }
+
+  test("syntax: does not compile for a type that is neither") {
+    assert(!compiletime.testing.typeChecks("""5.isFailed"""))
+    assert(!compiletime.testing.typeChecks(""""a".unwrap"""))
+    assert(!compiletime.testing.typeChecks("""List(1).isWrapped"""))
+    assert(!compiletime.testing.typeChecks("""List(1).toOption"""))
   }
 
   test("postfix forms: compile for what has a Branch instance") {
