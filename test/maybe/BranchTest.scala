@@ -18,7 +18,7 @@ class BranchTest extends munit.FunSuite:
   private def some: Option[Int] = Some(1)
   private def left: Either[String, Int] = Left("e")
   private def right: Either[String, Int] = Right(1)
-  private def maybe: Branch[Maybe] = summon[Branch[Maybe]]
+  private def maybeBranch: Branch[Maybe] = summon[Branch[Maybe]]
 
   // --- the instances ---
 
@@ -59,8 +59,8 @@ class BranchTest extends munit.FunSuite:
   // --- the derived conversions ---
 
   test("toOption") {
-    assertEquals(maybe.toOption(absent), None)
-    assertEquals(maybe.toOption(present), Some(1))
+    assertEquals(maybeBranch.toOption(absent), None)
+    assertEquals(maybeBranch.toOption(present), Some(1))
     assertEquals(summon[Branch[[R] =>> Either[String, R]]].toOption(left), None)
   }
 
@@ -72,14 +72,14 @@ class BranchTest extends munit.FunSuite:
   }
 
   test("toEither") {
-    assertEquals(maybe.toEither(absent)("e"), Left("e"))
-    assertEquals(maybe.toEither(present)("e"), Right(1))
+    assertEquals(maybeBranch.toEither(absent)("e"), Left("e"))
+    assertEquals(maybeBranch.toEither(present)("e"), Right(1))
     assertEquals(none.toEither("e"), Left("e"))
     assertEquals(some.toEither("e"), Right(1))
   }
 
   test("toEither: the left value is lazy") {
-    assertEquals(maybe.toEither(present)(throwing()), Right(1))
+    assertEquals(maybeBranch.toEither(present)(throwing()), Right(1))
   }
 
   // --- the contract: fail / wrap / isFailed / error / unwrap ---
@@ -169,8 +169,8 @@ class BranchTest extends munit.FunSuite:
   }
 
   test("!!: Maybe raises null") {
-    assertEquals(nullable(present.!!), 1)
-    assert(nullable(absent.!!) == null)
+    assertEquals(maybe(present.!!), 1)
+    assert(maybe(absent.!!) == null)
   }
 
   test("!!: works for a user-defined Branch") {

@@ -8,7 +8,7 @@ import halotukozak.commons.raise.*
 // 1:1 port of Arrow's `NullableSpec` (arrow-core, commonTest/arrow/core/raise/NullableSpec.kt).
 //
 // Mapping of Arrow names to this library:
-//   nullable { }        -> nullable { }            (exists)
+//   nullable { }        -> maybe { }               (exists; named after the type, as `option` and `either` are)
 //   bind()              -> !!                      (exists; Option and Either go through Branch)
 //   ensure(predicate)   -> assume(predicate)       (exists)
 //   ensureNotNull(x)    -> x.!!                    (exists; returns the value, as Scala has no smart-cast contracts)
@@ -37,7 +37,7 @@ class MaybeTest extends munit.FunSuite:
       predicate <- booleans
       i <- ints
     do
-      val result = nullable {
+      val result = maybe {
         halotukozak.commons.raise.assume(predicate) // qualified: munit.FunSuite.assume would win otherwise
         i
       }
@@ -47,14 +47,14 @@ class MaybeTest extends munit.FunSuite:
   test("ensureNotNullInNullableComputation") {
     def square(i: Int): Int = i * i
     for i <- maybeInts do
-      val result = nullable {
+      val result = maybe {
         square(i.!!) // Scala has no contracts: the non-null value is the result of !!
       }
       assertEquals(result, if i == null then null else square(i))
   }
 
   test("shortCircuitNull") {
-    val result = nullable {
+    val result = maybe {
       val number: Int = "s".length
       (if number > 1 then number.toString else null).!!
       throw IllegalStateException("This should not be executed")
@@ -63,7 +63,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("ensureNotNullShortCircuit") {
-    val result = nullable {
+    val result = maybe {
       val number: Int = "s".length
       (if number > 1 then number else null).!!
       throw IllegalStateException("This should not be executed")
@@ -72,14 +72,14 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("simpleCase") {
-    val result = nullable {
+    val result = maybe {
       Some("s".length).!!
     }
     assertEquals(result, 1)
   }
 
   test("multipleTypes") {
-    val result = nullable {
+    val result = maybe {
       val number = "s".length
       val string = Option(number.toString).!!
       string
@@ -88,7 +88,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("bindingOptionInNullable") {
-    val result = nullable {
+    val result = maybe {
       val number = Some("s".length)
       val string = number.map(_.toString).!!
       string
@@ -97,7 +97,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("bindingEitherInNullable") {
-    val result = nullable {
+    val result = maybe {
       val number: Either[String, Int] = Right("s".length)
       val string = number.map(_.toString).!!
       string
@@ -106,7 +106,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("bindingEitherWithAnotherErrorTypeInNullable") {
-    val result = nullable {
+    val result = maybe {
       val number: Either[Boolean, Int] = Right("s".length)
       val string = number.map(_.toString).!!
       string
@@ -118,7 +118,7 @@ class MaybeTest extends munit.FunSuite:
     // Arrow: Arb.any() - an arbitrary value of any type
     val values: List[Any] = List(1, "s", true, 3.14, (), Nil, Some(1), new Object)
     for a <- values do
-      val result = nullable {
+      val result = maybe {
         raise(a)
       }
       assert(result == null)
@@ -129,12 +129,12 @@ class MaybeTest extends munit.FunSuite:
     def foo(using Raise[Any]): Int = raise(42)
     val bar: Raise[String] ?=> Unit = raise("s")
 
-    assertEquals(nullable(foo), null)
-    assertEquals(nullable(bar), null)
+    assertEquals(maybe(foo), null)
+    assertEquals(maybe(bar), null)
   }
 
   test("shortCircuitOption") {
-    val result = nullable {
+    val result = maybe {
       val number = Some("s".length)
       number.filter(_ > 1).map(_.toString).!!
       throw IllegalStateException("This should not be executed")
@@ -143,7 +143,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("whenExpression") {
-    val result = nullable {
+    val result = maybe {
       val number = Option("s".length).!!
       val string = (number match
         case 1 => number.toString
@@ -155,7 +155,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("ifExpression") {
-    val result = nullable {
+    val result = maybe {
       val number = Option("s".length).!!
       val string = (if number == 1 then number.toString else null).!!
       string
@@ -164,7 +164,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("ifExpressionShortCircuit") {
-    val result = nullable {
+    val result = maybe {
       val number = Option("s".length).!!
       val string = (if number != 1 then number.toString else null).!!
       string
@@ -173,7 +173,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("eitherOfNothingAndSomethingCanBeBound") {
-    val result = nullable {
+    val result = maybe {
       val either: Either[Nothing, Int] = Right(4)
       either.!! + 3
     }
@@ -181,7 +181,7 @@ class MaybeTest extends munit.FunSuite:
   }
 
   test("recoverWorksAsExpected") {
-    val result = nullable {
+    val result = maybe {
       val one: Int = recover((null: Maybe[Int]).!!)(_ => 1)
       val two = Option(2).!!
       one + two
@@ -355,14 +355,14 @@ class MaybeTest extends munit.FunSuite:
   test("bindAll: List[Maybe]") {
     for list <- lists do
       val expected = if list.contains(null) then null else list.flatMap(Option(_))
-      assertEquals(nullable(list.bindAll), expected)
+      assertEquals(maybe(list.bindAll), expected)
   }
 
   test("bindAll: List[Option]") {
     for list <- lists do
       val options = list.map(_.toOption)
       val expected = if options.contains(None) then null else options.flatten
-      assertEquals(nullable(options.bindAll), expected)
+      assertEquals(maybe(options.bindAll), expected)
   }
 
   test("bindAll: List[Either]") {
@@ -375,29 +375,29 @@ class MaybeTest extends munit.FunSuite:
   test("bindAll: Set") {
     val ok: Set[Option[Int]] = Set(Some(1), Some(2))
     val bad: Set[Option[Int]] = Set(Some(1), None)
-    assertEquals(nullable(ok.bindAll), Set(1, 2))
-    assertEquals(nullable(bad.bindAll), null)
+    assertEquals(maybe(ok.bindAll), Set(1, 2))
+    assertEquals(maybe(bad.bindAll), null)
   }
 
   test("bindAll: Iterator") {
-    assertEquals(nullable(Iterator[Maybe[Int]](1, 2).bindAll.toList), List(1, 2))
-    assertEquals(nullable(Iterator[Maybe[Int]](1, null).bindAll.toList), null)
-    assertEquals(nullable(Iterator(Some(1), Some(2)).bindAll.toList), List(1, 2))
-    assertEquals(nullable(Iterator(Some(1), None).bindAll.toList), null)
+    assertEquals(maybe(Iterator[Maybe[Int]](1, 2).bindAll.toList), List(1, 2))
+    assertEquals(maybe(Iterator[Maybe[Int]](1, null).bindAll.toList), null)
+    assertEquals(maybe(Iterator(Some(1), Some(2)).bindAll.toList), List(1, 2))
+    assertEquals(maybe(Iterator(Some(1), None).bindAll.toList), null)
     assertEquals(either[String, List[Int]](Iterator[Either[String, Int]](Right(1), Left("e")).bindAll.toList), Left("e"))
     assertEquals(either[Throwable, List[Int]](Iterator(Try(1), Try(2)).bindAll.toList), Right(List(1, 2)))
   }
 
   test("bindAll: Iterator is checked strictly, not as it is consumed") {
     // raises already inside the scope, although the result is never consumed
-    assertEquals(nullable { Iterator[Maybe[Int]](1, null).bindAll; "reached" }, null)
+    assertEquals(maybe { Iterator[Maybe[Int]](1, null).bindAll; "reached" }, null)
   }
 
   test("bindAll: Map") {
     val ok: Map[Int, Option[Int]] = Map(1 -> Some(1), 2 -> Some(2))
     val bad: Map[Int, Option[Int]] = Map(1 -> Some(1), 2 -> None)
-    assertEquals(nullable(ok.bindAll), Map(1 -> 1, 2 -> 2))
-    assertEquals(nullable(bad.bindAll), null)
+    assertEquals(maybe(ok.bindAll), Map(1 -> 1, 2 -> 2))
+    assertEquals(maybe(bad.bindAll), null)
     val eithers: Map[Int, Either[String, Int]] = Map(1 -> Right(1), 2 -> Left("e"))
     assertEquals(either[String, Map[Int, Int]](eithers.bindAll), Left("e"))
   }

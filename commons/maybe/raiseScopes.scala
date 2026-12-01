@@ -5,7 +5,7 @@ import scala.util.boundary
 import scala.util.control.NonFatal
 
 /** Runs `block`, returning `null` if it raises. */
-inline def nullable[A](inline block: SingletonRaise[Any] ?=> A): Maybe[A] =
+inline def maybe[A](inline block: SingletonRaise[Any] ?=> A): Maybe[A] =
   boundary[Maybe[A]]:
     block(using BoundarySingletonRaise[Maybe[A]](null))
 

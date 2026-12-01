@@ -102,7 +102,7 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
 
 - `Maybe[A]` — an alias for `A | Null` (under `-Yexplicit-nulls`), with the Elvis operator `?:`, `?>` (map),
   and `takeIf` / `takeUnless`.
-- `Raise[E]` and the scopes `nullable`, `option`, `either`, `recover`, `withError` and `fold`,
+- `Raise[E]` and the scopes `maybe`, `option`, `either`, `recover`, `withError` and `fold`,
   built on `scala.util.boundary`, plus `ensure` / `assume` guards.
 - `!!` unwraps a `Maybe`, `Option`, `Either` or `Try` inside a scope, raising the failed case;
   `bindAll` does the same for a whole collection, map or iterator.
