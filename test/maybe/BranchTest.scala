@@ -1,6 +1,6 @@
 package halotukozak.commons
 
-import halotukozak.commons.Branch.given
+import halotukozak.commons.Branch.*
 
 import scala.util.{Failure, Success, Try}
 
