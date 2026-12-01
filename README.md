@@ -98,10 +98,13 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   w.n + w.inner.map(deepSumOption).getOrElse(0)
 ```
 
-### Maybe
+### Maybe and Branch
 
 - `Maybe[A]` — an alias for `A | Null` (under `-Yexplicit-nulls`), with the Elvis operator `?:`, `?>` (map),
   and `takeIf` / `takeUnless`.
+- `Branch[F]` — a typeclass for containers that either hold a value or have failed and say why: `Option`, `Maybe`,
+  `Try` and a right-biased `Either`, convertible to one another. `SingletonBranch[F]` is the case where the failed
+  value says nothing (`Option`, `Maybe`) and is therefore unique.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
   you derive.
 
