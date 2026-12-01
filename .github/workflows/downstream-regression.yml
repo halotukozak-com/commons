@@ -48,7 +48,8 @@ jobs:
 
       - name: Publish commons locally
         working-directory: commons
-        run: scala-cli --power publish local . --project-version "$REGRESSION_VERSION" --platform jvm $BLOOP_TIMEOUT
+        # COMMONS_VERSION is build.mill's override hook for publishVersion
+        run: COMMONS_VERSION="$REGRESSION_VERSION" ./mill commons.jvm.publishLocal
 
       - name: Checkout made
         uses: actions/checkout@v7

@@ -108,10 +108,16 @@
     },
     {
       "customType": "regex",
-      "description": "scala-cli --js-version in GitHub workflows",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "description": "scala-cli --js-version in GitHub workflows, Mill `def scalaJSVersion`",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/(^|/)build\\.sc$/",
+        "/(^|/)build\\.mill$/",
+        "/\\.mill$/"
+      ],
       "matchStrings": [
-        "--js-version (?<currentValue>[\\w.-]+)"
+        "--js-version (?<currentValue>[\\w.-]+)",
+        "def scalaJSVersion\\s*=\\s*\"(?<currentValue>[\\w.-]+)\""
       ],
       "depNameTemplate": "scala-js",
       "packageNameTemplate": "scala-js/scala-js",
@@ -143,6 +149,16 @@
       ],
       "depNameTemplate": "scoverage/scalac-scoverage-plugin",
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "munit version (Mill munitVersion)",
+      "managerFilePatterns": ["/(^|/)build\\.sc$/", "/(^|/)build\\.mill$/", "/\\.mill$/"],
+      "matchStrings": [
+        "def munitVersion\\s*=\\s*\"(?<currentValue>[\\w.-]+)\""
+      ],
+      "depNameTemplate": "org.scalameta:munit_3",
+      "datasourceTemplate": "maven"
     },
     {
       "customType": "regex",

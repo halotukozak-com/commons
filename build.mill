@@ -1,0 +1,124 @@
+//| mill-version: 1.3.1
+//| mill-jvm-version: 21
+//| mvnDeps:
+//| - com.lihaoyi::mill-contrib-scoverage:$MILL_VERSION
+//| - com.lihaoyi::mill-contrib-sonatypecentral:$MILL_VERSION
+//| - org.scala-steward::scala-steward-mill-plugin::0.19.0
+package build
+
+import mill.*
+import mill.scalalib.*
+import mill.scalalib.publish.*
+import mill.scalajslib.*
+import mill.scalanativelib.*
+import mill.contrib.scoverage.ScoverageModule
+import mill.util.VcsVersion
+
+/** One published library, cross-built for JVM, Scala.js and Scala Native: `<name>.jvm`, `<name>.js`, `<name>.native`.
+  *
+  * Sources shared by all platforms live in `<name>/src`, tests in `<name>/test/src`.
+  */
+trait Lib extends Module:
+  /** The published artifact name. */
+  def libName: String
+  def libDescription: String
+
+  /** Libraries this one depends on; each platform module depends on the same platform of them. */
+  def upstream: Seq[Lib] = Nil
+
+  trait Shared extends ScalaModule with PlatformScalaModule with SonatypeCentralPublishModule:
+    def scalaVersion = "3.9.0"
+
+    // Task.env (not sys.env): the Mill daemon captures its environment once, so a cached task reading sys.env
+    // would never see CI change; Task.Input re-reads it on every run
+    def isCI: T[Boolean] = Task.Input(Task.env.contains("CI"))
+
+    override def scalacOptions = Task {
+      val common = Seq(
+        "-deprecation",
+        "-feature",
+        "-new-syntax",
+        "-unchecked",
+        "-language:noAutoTupling",
+        // "-Vprofile",
+        // "-Xprint-inline",
+        "-Xcheck-macros",
+        // "-Ydebug-flags",
+        // "-Ydebug-missing-refs",
+        // "-Yexplain-lowlevel",
+        "-Yexplicit-nulls",
+        // "-Yshow-suppressed-errors",
+        // "-Yshow-var-bounds",
+        "-Wsafe-init",
+        "-Werror",
+        // -Ycheck:all can't be enabled once Scoverage instruments the trees, and -Ycheck:macros crashes the 3.9.0 typer
+        // on these sources ("denotation ... invalid in run 2" when a suspended unit is retried), so only -Xcheck-macros
+        // (above) stays on; the scala-cli build had -Ycheck:all
+        // Methods past the compiler's hardcoded 3000-node coverage-instrumentation threshold are left uninstrumented:
+        // reported as an info, so -Werror doesn't fail on it but it stays visible.
+        "-Wconf:msg=Skipping coverage instrumentation.*:i",
+      )
+      val ciOnly = Seq(
+        "-Wall",
+        // -Wall's -Wshadow:type-parameter-shadow (E226) can't be switched off afterwards; it mostly flags
+        // refinement members shadowing an imported name, so its reports are dropped
+        "-Wconf:id=E226:s",
+      )
+      if isCI() then common ++ ciOnly else common
+    }
+
+    override def scalaDocOptions = Task {
+      Seq(
+        "-project",
+        libName,
+        "-project-version",
+        publishVersion(),
+        "-project-footer",
+        "made with ❤️ and coffee",
+        "-social-links:github::https://github.com/halotukozak-com/commons",
+        "-snippet-compiler:compile",
+        s"-source-links:${build.moduleDir}=github://halotukozak-com/commons/main",
+        "-revision:main",
+      )
+    }
+
+    def artifactName = libName
+
+    // COMMONS_VERSION overrides the version derived from git, e.g. for the downstream regression check, which
+    // publishes this build locally under a placeholder version (read through Task.env, see isCI above)
+    def publishVersion = Task(Task.env.getOrElse("COMMONS_VERSION", VcsVersion.vcsState().format()))
+
+    def pomSettings = PomSettings(
+      description = libDescription,
+      organization = "com.halotukozak",
+      url = "https://github.com/halotukozak-com/commons",
+      licenses = Seq(License.`Apache-2.0`),
+      versionControl = VersionControl.github("halotukozak-com", "commons"),
+      developers = Seq(Developer("halotukozak", "Bartłomiej Kozak", "https://github.com/halotukozak")),
+    )
+
+  object jvm extends Shared with ScoverageModule:
+    def scoverageVersion = "2.5.2"
+    override def moduleDeps = upstream.map(_.jvm)
+
+    object test extends ScalaTests with TestModule.Munit with ScoverageTests:
+      def munitVersion = "1.3.6"
+
+  object js extends Shared with ScalaJSModule:
+    def scalaJSVersion = "1.22.0"
+    override def moduleDeps = upstream.map(_.js)
+
+    object test extends ScalaJSTests with TestModule.Munit:
+      def munitVersion = "1.3.6"
+
+  object native extends Shared with ScalaNativeModule:
+    def scalaNativeVersion = "0.5.13"
+    override def moduleDeps = upstream.map(_.native)
+
+    object test extends ScalaNativeTests with TestModule.Munit:
+      def munitVersion = "1.3.6"
+
+/** Compile-time utilities. */
+object commons extends Lib:
+  def libName = "commons"
+  def libDescription = "halotukozak's commons"

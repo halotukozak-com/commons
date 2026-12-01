@@ -15,6 +15,12 @@ scala-cli:
 //> using dep com.halotukozak::commons::0.3.0
 ```
 
+Mill:
+
+```scala
+mvn"com.halotukozak::commons::0.3.0"
+```
+
 sbt:
 
 ```scala

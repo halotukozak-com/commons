@@ -4,12 +4,14 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
 
 permissions:
   contents: read
   pull-requests: write
 
+# The MiMa setup shared with the other Mill-built libraries (regex, alpaca), checking every published
+# library of this repo (see `libs` below).
+#
 # Report-only: on a PR, labels `needs-major` (binary break) or `needs-minor`
 # (new API, or a TASTy-only break), removed once compatible. Fails only if a
 # check can't run.
@@ -30,10 +32,9 @@ permissions:
 # parent), not the last release — otherwise a break introduced by PR n stays
 # baked into `main` and every unrelated PR n+1, n+2, ... would keep getting
 # relabeled until the next release, even though they changed nothing binary.
-# On a plain push (e.g. a merge to main), there's no PR to label, so the
-# report falls back to comparing against the last stable release (pre-release
-# tags such as v1.0.0-RC1 are skipped, unless there's no stable tag yet) for
-# the summary.
+# On a plain push, there's no PR to label, so the report falls back to
+# comparing against the last stable release (pre-release tags such as
+# v1.0.0-RC1 are skipped, unless there's no stable tag yet) for the summary.
 jobs:
   mima:
     name: MiMa (binary)
@@ -42,32 +43,43 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: 'temurin'
       - name: Setup coursier cache
-        uses: coursier/cache-action@v9.0
+        uses: coursier/cache-action@v8.2
       - uses: VirtusLab/scala-cli-setup@v1
       - name: Check binary and TASTy compatibility
         id: mima
         env:
           EVENT_NAME: ${{ github.event_name }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
 
-          org=$(grep -oP '(?<=using publish.organization ).*' project.scala | tr -d '"')
-          name=$(grep -oP '(?<=using publish.name ).*' project.scala | tr -d '"')
+          org=com.halotukozak
 
-          scala-cli --power package . --exclude benchmark --library -o "$RUNNER_TEMP/new.jar" --force
-          shared_cp=$(scala-cli --power compile . --exclude benchmark --print-class-path | tail -1)
+          # Library modules (Mill `<module>.jvm`) -> published artifact name. Each is checked against its own
+          # baseline; a library that did not exist in the baseline (a newly split-off module) is skipped.
+          libs="commons:commons"
+
+          # A Mill-built jar and classpath for the module `$2` of the checkout in directory `$1`
+          mill_jar() { (cd "$1" && ./mill --disable-ticker show "$2.jvm.jar" | tail -1 | sed -E 's/^"[a-z]*ref:v[0-9]+:[0-9a-f]+://; s/"$//'); }
+          mill_classpath() { (cd "$1" && ./mill --disable-ticker show "$2.jvm.compileClasspath" | jq -r '.[]' | sed -E 's/^[a-z]*ref:v[0-9]+:[0-9a-f]+://' | paste -sd: -); }
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
             base_sha=$(git rev-parse HEAD^1)
             baseline_label="main@${base_sha:0:7}"
-            echo "Baseline: $baseline_label (does this PR itself introduce a new incompatibility?)"
             git worktree add --detach --quiet "$RUNNER_TEMP/old-src" "$base_sha"
-            scala-cli --power package "$RUNNER_TEMP/old-src" --exclude benchmark --library -o "$RUNNER_TEMP/old.jar" --force
-            old_jar="$RUNNER_TEMP/old.jar"
-            # Approximation, like MiMa's shared classpath: the old sources'
-            # dependencies are assumed to be the current ones.
-            old_cp="$shared_cp"
+            if [ ! -x "$RUNNER_TEMP/old-src/mill" ]; then
+              # Bootstrapping a scala-cli -> Mill migration: the parent commit predates
+              # ./mill, so there's no Mill-built baseline jar to compare against yet.
+              echo "Baseline $baseline_label predates the Mill build (no ./mill) — nothing to compare against." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Baseline: $baseline_label (does this PR itself introduce a new incompatibility?)"
           else
             # Latest stable release. `--sort=-v:refname` alone ranks v1.0.0-RC1
             # *above* v1.0.0, so drop pre-release tags (anything with a `-` in
@@ -84,24 +96,51 @@ jobs:
             fi
             base_version=${base_tag#v}
             baseline_label="$base_version"
-            echo "Baseline: $org:${name}_3:$base_version"
-            printf '' > "$RUNNER_TEMP/empty.scala"
-            old_cp=$(scala-cli --power compile "$RUNNER_TEMP/empty.scala" --dependency "$org::$name:$base_version" --print-class-path | tail -1)
-            old_jar=$(printf '%s' "$old_cp" | tr ':' '\n' | grep "/${name}_3/$base_version/")
           fi
 
           echo "baseline=$baseline_label" >> "$GITHUB_OUTPUT"
 
-          set +e
-          scala-cli run .mima/bin-compat-check.scala -- "$old_jar" "$RUNNER_TEMP/new.jar" "$shared_cp" | tee "$RUNNER_TEMP/mima-out.txt"
-          bin_status=${PIPESTATUS[0]}
-          # Drop scala-cli's own .scala-build output dirs from the TASTy classpaths:
-          # they hold the same classes as the JARs being compared.
-          old_tasty_cp=$(printf '%s' "$old_cp" | tr ':' '\n' | grep -v '/\.scala-build/' | paste -sd: - || true)
-          new_tasty_cp=$(printf '%s' "$shared_cp" | tr ':' '\n' | grep -v '/\.scala-build/' | paste -sd: - || true)
-          scala-cli run .mima/tasty-compat-check.scala -- "$old_jar" "$old_tasty_cp" "$RUNNER_TEMP/new.jar" "$new_tasty_cp" | tee "$RUNNER_TEMP/tasty-out.txt"
-          tasty_status=${PIPESTATUS[0]}
-          set -e
+          # Worst status wins: a failure to run (anything but 0/2/3) beats incompatible (2), which beats new API (3).
+          rank() { case "$1" in 0) echo 0 ;; 3) echo 1 ;; 2) echo 2 ;; *) echo 3 ;; esac; }
+          worse() { if [ "$(rank "$2")" -gt "$(rank "$1")" ]; then echo "$2"; else echo "$1"; fi; }
+
+          bin_status=0
+          tasty_status=0
+          : > "$RUNNER_TEMP/mima-out.txt"
+          : > "$RUNNER_TEMP/tasty-out.txt"
+
+          for lib in $libs; do
+            module=${lib%%:*}
+            name=${lib##*:}
+            new_jar=$(mill_jar . "$module")
+            mill_cp=$(mill_classpath . "$module")
+
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              if ! old_jar=$(mill_jar "$RUNNER_TEMP/old-src" "$module" 2>/dev/null); then
+                echo "$name: not in the baseline — skipped" | tee -a "$RUNNER_TEMP/mima-out.txt" "$RUNNER_TEMP/tasty-out.txt"
+                continue
+              fi
+              old_cp=$(mill_classpath "$RUNNER_TEMP/old-src" "$module")
+              shared_cp="$mill_cp"
+            else
+              echo "Baseline: $org:${name}_3:$base_version"
+              printf '' > "$RUNNER_TEMP/empty.scala"
+              if ! old_cp=$(scala-cli --power compile "$RUNNER_TEMP/empty.scala" --dependency "$org::$name:$base_version" --print-class-path 2>/dev/null | tail -1); then
+                echo "$name: not released as $base_version — skipped" | tee -a "$RUNNER_TEMP/mima-out.txt" "$RUNNER_TEMP/tasty-out.txt"
+                continue
+              fi
+              old_jar=$(printf '%s' "$old_cp" | tr ':' '\n' | grep "/${name}_3/$base_version/")
+              shared_cp="$old_cp:$mill_cp"
+            fi
+
+            echo "== $name" | tee -a "$RUNNER_TEMP/mima-out.txt" "$RUNNER_TEMP/tasty-out.txt"
+            set +e
+            scala-cli run .mima/bin-compat-check.scala -- "$old_jar" "$new_jar" "$shared_cp" | tee -a "$RUNNER_TEMP/mima-out.txt"
+            bin_status=$(worse "$bin_status" "${PIPESTATUS[0]}")
+            scala-cli run .mima/tasty-compat-check.scala -- "$old_jar" "$old_cp" "$new_jar" "$mill_cp" | tee -a "$RUNNER_TEMP/tasty-out.txt"
+            tasty_status=$(worse "$tasty_status" "${PIPESTATUS[0]}")
+            set -e
+          done
 
           # 0 = compatible, 2 = incompatible, 3 = compatible with new API (MiMa
           # only), else the check couldn't run: fail here so the label/comment
