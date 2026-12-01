@@ -84,11 +84,11 @@ class BranchTest extends munit.FunSuite:
 
   // --- the contract: fail / wrap / isFailed / error / unwrap ---
 
-  private def contract[F[_], A](using ext: Branch[F])(e: ext.Error, x: F[A]): Unit =
-    val failed = ext.fail[A](e)
+  private def contract[F[_]: Branch as branch, A](e: branch.Error, x: F[A]): Unit =
+    val failed = branch.fail[A](e)
     assert(failed.isFailed)
     assertEquals(failed.error, e)
-    if x.isFailed then assertEquals(ext.fail[A](x.error), x)
+    if x.isFailed then assertEquals(branch.fail[A](x.error), x)
     else assertEquals(x.toEither(()), Right(x.unwrap))
 
   test("contract: Option") {

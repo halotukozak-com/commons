@@ -3,8 +3,6 @@ package halotukozak.commons
 /** A value that may be absent: `A` or `null`. */
 type Maybe[+A] = A | Null
 
-// For a right-associative extension operator the extension receiver is still the LEFT operand:
-// `value ?: fallback` binds `value` to the receiver and `fallback` to the parameter.
 extension [A](value: Maybe[A]) {
 
   /**
@@ -12,13 +10,8 @@ extension [A](value: Maybe[A]) {
    *
    * `fallback` is evaluated lazily. When `fallback` is not itself nullable, the result is not nullable either.
    */
-  inline def ?:(inline fallback: A): A = value match
-    case null => fallback
-    case present => present
-
-  inline def ?>[B](inline op: A => B): Maybe[B] = value match
-    case null => null
-    case present => op(present)
+  inline def ?:(inline fallback: A): A = if value == null then fallback else value
+  inline def ?>[B](inline op: A => Maybe[B]): Maybe[B] = if value == null then null else op(value)
 }
 
 extension [A](self: A) {

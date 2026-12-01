@@ -1,8 +1,8 @@
 package halotukozak.commons
 package raise
 
-inline def raise()(using scope: SingletonRaise[Nothing]): Nothing = scope.raise()
-inline def raise[L](inline value: L)(using scope: Raise[L]): Nothing = scope.raise(value)
+inline def raise()(using scope: SingletonRaise[Nothing]): Nothing = scope()
+inline def raise[L: Raise as scope](inline value: L): Nothing = scope(value)
 
 /** Raises unless `predicate` holds. */
 inline def assume(inline predicate: Boolean)(using SingletonRaise[Nothing]): Unit =
@@ -12,10 +12,10 @@ inline def assume(inline predicate: Boolean)(using SingletonRaise[Nothing]): Uni
 inline def ensure[E: Raise](inline predicate: Boolean)(inline error: E): Unit =
   if !predicate then raise(error)
 
+extension [F[_], V](x: F[V])
+  inline def !!(using branch: Branch[F], raise: Raise[branch.Error]): V =
+    if branch.isFailed(x) then raise(branch.error(x)) else branch.unwrap(x)
+
 extension [X](x: X)
-  /**
-   * Returns the value, or raises what `x` holds instead: `null` for a [[Maybe]] or `Option`, the left of an `Either`,
-   * the exception of a `Failure`.
-   */
-  inline def !![V, E](using unwrap: Branch.Of[X, V, E], raise: Raise[E]): V =
-    if unwrap.isFailed(x) then raise.raise(unwrap.error(x)) else unwrap.unwrap(x)
+  inline def !![V](using X <:< (V | Null), Null <:< X)(using raise: Raise[Null]): V =
+    if x == null then raise(null) else x.asInstanceOf[V]

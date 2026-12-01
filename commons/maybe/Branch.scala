@@ -1,6 +1,7 @@
 package halotukozak.commons
 
 import java.util.NoSuchElementException
+import scala.annotation.unchecked.uncheckedVariance
 import scala.util.{Failure, Success, Try}
 
 /**
@@ -15,7 +16,7 @@ import scala.util.{Failure, Success, Try}
  *
  * It does not claim the laws of a functor or a monad.
  */
-trait Branch[F[_]] {
+trait Branch[-F[_]] {
 
   /**
    * What a failed `F` holds instead of a value: `Null` for `Option` and `Maybe`, `L` for `Either[L, _]`,
@@ -24,10 +25,10 @@ trait Branch[F[_]] {
   type Error
 
   /** The failed variant of `F[T]`: what [[fail]] builds. */
-  type Failed[T] <: F[T]
+  type Failed[T] <: F[T] @uncheckedVariance
 
   /** The wrapped variant of `F[T]`: what [[wrap]] builds. */
-  type Wrapped[T] <: F[T]
+  type Wrapped[T] <: F[T] @uncheckedVariance
 
   /** Wraps `a`. The result is never failed, unless `F` is [[Maybe]] and `a` is itself `null`. */
   def wrap[T](a: T): Wrapped[T]
@@ -44,11 +45,11 @@ trait Branch[F[_]] {
     /** What `elem` holds instead of a value. Only valid when `elem` has failed. */
     def error: Error
 
-    final def isWrapped: Boolean = !elem.isFailed
+    def isWrapped: Boolean = !elem.isFailed
 
-    final def toOption: Option[A] = if elem.isFailed then None else Some(elem.unwrap)
-    final def toMaybe: Maybe[A] = if elem.isFailed then null else elem.unwrap
-    final def toEither[L](left: => L): Either[L, A] = if elem.isFailed then Left(left) else Right(elem.unwrap)
+    def toOption: Option[A] = if elem.isFailed then None else Some(elem.unwrap)
+    def toMaybe: Maybe[A] = if elem.isFailed then null else elem.unwrap
+    def toEither[L](left: => L): Either[L, A] = if elem.isFailed then Left(left) else Right(elem.unwrap)
   }
 
 }
@@ -67,58 +68,6 @@ trait SingletonBranch[F[_]] extends Branch[F] {
 }
 
 object Branch:
-
-  /** A `Branch[F]` with its `Error` as a type parameter, so that it can be inferred. */
-  type Aux[F[_], E] = Branch[F] { type Error = E }
-
-  /** Covariant in `X`, so that, with the contravariance of [[Of]], the search fixes `X` instead of widening it. */
-  private[commons] sealed trait Exactly[+X]
-
-  /**
-   * An `X` seen as a branch: whether it has failed, the value `V` it holds, and the error `E` it holds instead. What
-   * `!!` and `bindAll` search for.
-   *
-   * It is asked about the element type rather than about a container `F`, so that it is answered by implicit search,
-   * which tries the next candidate when one does not fit. Overload resolution does not, and would claim `String` (as
-   * `Comparable[String]`) or `Some[Int]` (as `Some`) for a container extension and then fail.
-   *
-   * Anything with a [[Branch]] instance comes first. Then any type that includes `Null` is read as a [[Maybe]].
-   */
-  sealed trait Of[-X, +V, +E] {
-    def isFailed(x: X): Boolean
-    def unwrap(x: X): V
-    def error(x: X): E
-  }
-
-  /** The one instance for every [[Maybe]]: it does not depend on the types, so inlining shares it instead of allocating. */
-  private[commons] object MaybeOf extends Of[Any | Null, Any, Null], Exactly[Any | Null] {
-    def isFailed(x: Any | Null): Boolean = x == null
-    def unwrap(x: Any | Null): Any = x
-    def error(x: Any | Null): Null = null
-  }
-
-  private[commons] def maybeOf[X, A]: Of[X, A, Null] & Exactly[X] = MaybeOf.asInstanceOf[Of[X, A, Null] & Exactly[X]]
-
-  private[commons] trait LowPriorityOf {
-
-    /**
-     * Fails to compile for an `X` that does not include `Null`. It is checked in the body, where `X` is the requested
-     * type: in the signature it could be widened to include `Null`, and `5.!!` would silently succeed.
-     */
-    inline given maybeOfGiven: [X, A] => (X <:< Maybe[A]) => Of[X, A, Null] & Exactly[X] =
-      scala.compiletime.summonFrom {
-        case _: (Null <:< X) => maybeOf[X, A]
-        case _ =>
-          scala.compiletime.error("No Branch.Of for this type: it has no Branch instance and does not include Null")
-      }
-  }
-
-  object Of extends LowPriorityOf {
-    given branchOf: [F[_], A, E] => (b: Aux[F, E]) => Of[F[A], A, E]:
-      def isFailed(x: F[A]): Boolean = b.isFailed(x)
-      def unwrap(x: F[A]): A = b.unwrap(x)
-      def error(x: F[A]): E = b.error(x)
-  }
 
   given SingletonBranch[Option]:
     type Failed[T] = None.type

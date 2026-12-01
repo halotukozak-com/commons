@@ -18,6 +18,9 @@ import halotukozak.commons.raise.*
 //
 // Arrow uses kotest property testing (checkAll); munit has no equivalent in this project's deps,
 // so every property is expressed as a fixed sample table instead.
+/** Looks like a container, but has no `Branch` instance. */
+private final case class UnwrappableBox[A](value: A)
+
 class MaybeTest extends munit.FunSuite:
 
   // Throws, but is typed `A` rather than `Nothing`: a `throw` in a by-name argument trips a compiler bug
@@ -435,11 +438,33 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(absent.?>(_.length) ?: 0, 0)
   }
 
-  test("!! does not compile for a type that is neither a Branch nor includes Null") {
+  // `!!` on a type that neither has a `Branch` nor includes `Null` would do nothing: `Int` is a subtype of
+  // `Int | Null`, so a catch-all instance for `A | Null` matches anything unless it checks for `Null` itself.
+
+  test("!! compiles for what it can unwrap") {
     assert(compiletime.testing.typeChecks("""option { (null: Maybe[String]).!! }"""))
+    assert(compiletime.testing.typeChecks("""option { Option("a").!! }"""))
+    assert(compiletime.testing.typeChecks("""either[String, Int] { (Right(1): Either[String, Int]).!! }"""))
+    assert(compiletime.testing.typeChecks("""option { scala.util.Try(1).!! }"""))
+  }
+
+  test("!! does not compile for a primitive") {
     assert(!compiletime.testing.typeChecks("""option { 5.!! }"""))
+  }
+
+  test("!! does not compile for a reference type that does not include Null") {
     assert(!compiletime.testing.typeChecks("""option { "a".!! }"""))
+    assert(!compiletime.testing.typeChecks("""option { List(1).!! }"""))
+  }
+
+  test("!! does not compile for a container without a Branch instance") {
     assert(!compiletime.testing.typeChecks("""option { scala.concurrent.Future.successful(1).!! }"""))
+    assert(!compiletime.testing.typeChecks("""option { UnwrappableBox(1).!! }"""))
+  }
+
+  test("bindAll does not compile for elements that cannot be unwrapped") {
+    assert(!compiletime.testing.typeChecks("""option { List(1, 2).bindAll }"""))
+    assert(!compiletime.testing.typeChecks("""option { List(UnwrappableBox(1)).bindAll }"""))
   }
 
   test("bindAll on lazy collections checks every element inside the scope") {
