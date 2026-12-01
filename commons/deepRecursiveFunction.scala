@@ -1,5 +1,8 @@
 package halotukozak
 package commons
+
+import halotukozak.commons.Branch.*
+
 import scala.annotation.tailrec
 import scala.collection.mutable
 import scala.quoted.*
@@ -25,14 +28,15 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
     )
   val termParams = methSymbol.paramSymss.flatten.filter(_.isTerm)
 
-  val memoizedResultsSymbol = Option.when(memoized):
-    Symbol.newVal(
+  val memoizedResultsSymbol = Symbol
+    .newVal(
       parent = methSymbol,
       name = Symbol.freshName("memoizedResults"),
       tpe = TypeRepr.of[mutable.Map[Any, TailRec[T]]],
       flags = Flags.EmptyFlags,
       privateWithin = Symbol.noSymbol,
     )
+    .takeIf(_ => memoized)
 
   val loopMethod = Symbol.newMethod(
     parent = methSymbol,
@@ -48,9 +52,9 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
     case TypeApply(Select(qual, "map"), _) => qual
 
   object tailRecTraversablesCache:
-    private val underlying = mutable.Map.empty[Type[?], Option[Expr[TailRecTraversable[?]]]]
+    private val underlying = mutable.Map.empty[Type[?], Maybe[Expr[TailRecTraversable[?]]]]
 
-    private def tailRecTraversableApplied(tpe: TypeRepr): Option[Type[TailRecTraversable[?]]] =
+    private def tailRecTraversableApplied(tpe: TypeRepr): Maybe[Type[TailRecTraversable[?]]] =
       tpe match
         case AppliedType(tycon, args) if args.nonEmpty =>
           val fixedArgs = args.init
@@ -63,26 +67,28 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
             )
           ctor.asType match
             case '[type f[_]; f] =>
-              Some(Type.of[TailRecTraversable[f]].asInstanceOf[Type[TailRecTraversable[?]]])
-        case _ => None
+              Type.of[TailRecTraversable[f]].asInstanceOf[Type[TailRecTraversable[?]]]
+        case _ => null
 
-    def get(tpe: TypeRepr): Option[Expr[TailRecTraversable[?]]] =
-      tailRecTraversableApplied(tpe).flatMap: tc =>
-        underlying.getOrElseUpdate(tc, Expr.summon(using tc))
+    def get(tpe: TypeRepr): Maybe[Expr[TailRecTraversable[?]]] =
+      tailRecTraversableApplied(tpe).?> { tc =>
+        underlying.getOrElseUpdate(tc, Expr.summon(using tc).orNull)
+      }
 
-    def exists(tpe: TypeRepr): Boolean = get(tpe).isDefined
+    def exists(tpe: TypeRepr): Boolean = get(tpe).isWrapped
 
   object stripTransparent:
+    // stays `Some`: an extractor's `unapply` must return `Boolean`, a product or an `Option`-like type
     @tailrec def unapply(tree: Term): Some[Term] = tree.underlyingArgument match
       case Typed(e, _) => stripTransparent.unapply(e)
       case other => Some(other)
 
   object selfCallCollector extends TreeAccumulator[List[Apply]]:
-    @tailrec def unsafeReceiver(tree: Term): Option[Term] = tree match
+    @tailrec def unsafeReceiver(tree: Term): Maybe[Term] = tree match
       case Apply(fun, _) => unsafeReceiver(fun)
-      case Select(This(_), _) => None
-      case Select(qual, _) => Some(qual)
-      case _ => None
+      case Select(This(_), _) => null
+      case Select(qual, _) => qual
+      case _ => null
 
     object mentionsSelfCall extends TreeAccumulator[Boolean]:
       def foldTree(acc: Boolean, tree: Tree)(owner: Symbol): Boolean = acc ||
@@ -93,7 +99,8 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
     def foldTree(acc: List[Apply], tree: Tree)(owner: Symbol): List[Apply] = tree match
       case app @ Apply(fun, _) if fun.symbol == methSymbol =>
         unsafeReceiver(fun) match
-          case Some(receiver) =>
+          case null => app :: acc
+          case receiver =>
             report.errorAndAbort(
               "deepRecursive: recursive call's receiver is not `this` (e.g. `y.foo(...)` where `y` " +
                 "is a different value than the enclosing instance) - only the explicit arguments are " +
@@ -102,7 +109,6 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
                 "turn this into an `extension` method so the receiver becomes an explicit parameter",
               receiver.pos,
             )
-          case None => app :: acc
       case app @ Apply(MapSelect(qual), List(fnArg))
           if tailRecTraversablesCache.exists(qual.tpe.widen) &&
             mentionsSelfCall.foldTree(false, fnArg)(Symbol.spliceOwner) =>
@@ -189,18 +195,19 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
                       .asExprOf[TailRec[T]]
                   }
                 }
-              tailRecTraversablesCache.get(qual.tpe.widen) match
-                case Some('{ $evExpr: TailRecTraversable[f] }) =>
+              def noInstance: Nothing =
+                report.errorAndAbort(
+                  "recognized a .map traversal but found no TailRecTraversable instance for it",
+                  call.pos,
+                )
+              (tailRecTraversablesCache.get(qual.tpe.widen) ?: noInstance) match
+                case '{ $evExpr: TailRecTraversable[f] } =>
                   '{
                     tailcall($evExpr.traverse[elem, T](${ qual.asExprOf[f[elem]] })($stepExpr)).flatMap { (xs: f[T]) =>
                       ${ buildChain(rest, bound :+ (call, '{ xs })) }
                     }
                   }
-                case _ =>
-                  report.errorAndAbort(
-                    "recognized a .map traversal but found no TailRecTraversable instance for it",
-                    call.pos,
-                  )
+                case _ => noInstance
 
         case (call @ Apply(MapSelect(_), List(_))) :: _ =>
           report.errorAndAbort("could not destructure the .map closure", call.pos)
@@ -262,7 +269,7 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
             )
       Block(List(other), transformBlock(rest, expr, cont))
 
-  val memoizedResultsValDef = memoizedResultsSymbol.map(ValDef(_, Some('{ mutable.Map.empty[Any, TailRec[T]] }.asTerm)))
+  val memoizedResultsValDef = memoizedResultsSymbol.?>(ValDef(_, Some('{ mutable.Map.empty[Any, TailRec[T]] }.asTerm)))
 
   val loopDefDef = DefDef(
     loopMethod,
@@ -273,19 +280,19 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
         .changeOwner(loopMethod)
 
       memoizedResultsValDef match {
-        case Some(valDef) =>
+        case null =>
+          Some(loopBody)
+        case valDef =>
           val map = Ref(valDef.symbol).asExprOf[mutable.Map[Any, TailRec[T]]]
           val arguments: Expr[Any] = args.flatten match
             case List(single) => single.asExpr
             case multiple => Expr.ofTupleFromSeq(multiple.map(_.asExpr))
 
           Some('{ $map.getOrElseUpdate($arguments, ${ loopBody.asExprOf[TailRec[T]] }) }.asTerm.changeOwner(loopMethod))
-        case _ =>
-          Some(loopBody)
       }
     },
   )
   val loopCall = Ref(loopMethod).appliedToArgs(termParams.map(Ref.apply)).asExprOf[TailRec[T]]
 
-  Block(memoizedResultsValDef.toList :+ loopDefDef, '{ $loopCall.result }.asTerm).asExprOf[T]
+  Block(memoizedResultsValDef.toOption.toList :+ loopDefDef, '{ $loopCall.result }.asTerm).asExprOf[T]
 }
