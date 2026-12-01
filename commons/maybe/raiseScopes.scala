@@ -25,10 +25,6 @@ inline def recover[E, A](inline block: Raise[E] ?=> A)(inline handler: E => A): 
     case Right(value) => value
     case Left(error) => handler(error)
 
-/** Runs `block`; anything it raises, whatever the type, cancels the enclosing [[SingletonRaise]] scope. */
-inline def ignoreErrors[A](inline block: Raise[Any] ?=> A)(using scope: SingletonRaise[Any]): A =
-  block(using scope)
-
 /** Runs `block`, mapping every error it raises with `transform` into the enclosing scope's error type. */
 inline def withError[E1, E2, A](
   inline transform: E1 => E2,
@@ -63,13 +59,3 @@ inline def fold[E, A, B](
     case Left(throwable) => onThrow(throwable)
     case Right(Left(error)) => onRaise(error)
     case Right(Right(value)) => onSuccess(value)
-
-/** Like [[fold]], but a successful result is returned as is. */
-inline def catchRaise[E, A](
-  inline block: Raise[E] ?=> A,
-)(
-  inline onThrow: Throwable => A,
-)(
-  inline onRaise: E => A,
-): A =
-  fold[E, A, A](block)(onThrow)(onRaise)(identity)

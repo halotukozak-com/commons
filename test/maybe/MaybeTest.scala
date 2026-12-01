@@ -12,7 +12,6 @@ import halotukozak.commons.raise.*
 //   bind()              -> !!                      (exists; Option and Either go through Branch)
 //   ensure(predicate)   -> assume(predicate)       (exists)
 //   ensureNotNull(x)    -> x.!!                    (exists; returns the value, as Scala has no smart-cast contracts)
-//   ignoreErrors { }    -> ignoreErrors { }        (exists)
 //   recover(block, f)   -> recover(block)(f)       (exists)
 //   raise(e)            -> raise(e)                (exists)
 //
@@ -106,32 +105,32 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(result, "1")
   }
 
-  test("bindingEitherInNullableIgnoreErrors") {
+  test("bindingEitherWithAnotherErrorTypeInNullable") {
     val result = nullable {
       val number: Either[Boolean, Int] = Right("s".length)
-      val string = ignoreErrors(number.map(_.toString).!!)
+      val string = number.map(_.toString).!!
       string
     }
     assertEquals(result, "1")
   }
 
-  test("raisingInIgnoreErrorsReturnsNone") {
+  test("raisingAnyValueReturnsNull") {
     // Arrow: Arb.any() - an arbitrary value of any type
     val values: List[Any] = List(1, "s", true, 3.14, (), Nil, Some(1), new Object)
     for a <- values do
       val result = nullable {
-        ignoreErrors(raise(a))
+        raise(a)
       }
       assert(result == null)
   }
 
-  test("ignoreErrorsAcceptsCallableReferences") {
+  test("nullableAcceptsCallableReferences") {
     // Arrow: `Raise<Any?>::foo` and a `Raise<String>.() -> Unit` value
     def foo(using Raise[Any]): Int = raise(42)
     val bar: Raise[String] ?=> Unit = raise("s")
 
-    assertEquals(nullable(ignoreErrors(foo)), null)
-    assertEquals(nullable(ignoreErrors(bar)), null)
+    assertEquals(nullable(foo), null)
+    assertEquals(nullable(bar), null)
   }
 
   test("shortCircuitOption") {
@@ -256,9 +255,9 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(result, None)
   }
 
-  test("option: raisingInIgnoreErrorsReturnsNone") {
+  test("option: raisingAnyValueReturnsNone") {
     val values: List[Any] = List(1, "s", true, (), Nil)
-    for a <- values do assertEquals(option(ignoreErrors(raise(a))), None)
+    for a <- values do assertEquals(option(raise(a)), None)
   }
 
   test("option: recoverWorksAsExpected") {
@@ -307,7 +306,7 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(result, Right(1))
   }
 
-  // --- fold / catchRaise ---
+  // --- fold ---
 
   test("fold: success") {
     val result = fold[String, Int, String](1)(_ => "thrown")(e => s"raised $e")(i => s"ok $i")
@@ -338,12 +337,6 @@ class MaybeTest extends munit.FunSuite:
       fold[Int, Int, Int](raise("outer": String)(using summon[Raise[String]]): Int)(_ => 0)(_ => 0)(identity)
     }
     assertEquals(result, Left("outer"))
-  }
-
-  test("catchRaise") {
-    assertEquals(catchRaise[String, Int](1)(_ => -1)(_ => -2), 1)
-    assertEquals(catchRaise[String, Int](raise("x"))(_ => -1)(_ => -2), -2)
-    assertEquals(catchRaise[String, Int](throwing(RuntimeException("x")))(_ => -1)(_ => -2), -1)
   }
 
   // --- nested scopes are independent ---
