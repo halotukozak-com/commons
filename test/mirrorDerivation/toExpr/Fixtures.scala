@@ -2,6 +2,7 @@ package halotukozak.mirrorDerivation.toExpr
 
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
+import halotukozak.commons.maybeToExprFactory
 
 // Plain product, primitives
 case class Point(x: Int, y: Int) derives ToExprFactory
@@ -23,6 +24,7 @@ case class Mixed(name: String, flag: Boolean, ratio: Double) derives ToExprFacto
 // Container-typed fields, now handled by dedicated container ToExprFactory instances
 case class Tagged(tags: List[Int]) derives ToExprFactory
 case class WithOpt(o: Option[String]) derives ToExprFactory
+case class WithMaybe(m: String | Null) derives ToExprFactory
 case class WithEither(e: Either[Int, String]) derives ToExprFactory
 case class WithMap(m: Map[String, Int]) derives ToExprFactory
 case class WithSet(s: Set[Long]) derives ToExprFactory
@@ -66,6 +68,8 @@ object Macro:
   inline def liftMixed: Mixed = ${ Macro.liftMixedImpl }
   inline def liftTagged: Tagged = ${ Macro.liftTaggedImpl }
   inline def liftWithOpt: WithOpt = ${ Macro.liftWithOptImpl }
+  inline def liftWithMaybe: WithMaybe = ${ Macro.liftWithMaybeImpl }
+  inline def liftWithMaybeNull: WithMaybe = ${ Macro.liftWithMaybeNullImpl }
   inline def liftWithEither: WithEither = ${ Macro.liftWithEitherImpl }
   inline def liftWithMap: WithMap = ${ Macro.liftWithMapImpl }
   inline def liftWithSet: WithSet = ${ Macro.liftWithSetImpl }
@@ -99,6 +103,8 @@ object Macro:
   def liftMixedImpl(using Quotes): Expr[Mixed] = Expr(Mixed("m", true, 1.5))
   def liftTaggedImpl(using Quotes): Expr[Tagged] = Expr(Tagged(List(1, 2, 3)))
   def liftWithOptImpl(using Quotes): Expr[WithOpt] = Expr(WithOpt(Some("hi")))
+  def liftWithMaybeImpl(using Quotes): Expr[WithMaybe] = Expr(WithMaybe("hi"))
+  def liftWithMaybeNullImpl(using Quotes): Expr[WithMaybe] = Expr(WithMaybe(null))
   def liftWithEitherImpl(using Quotes): Expr[WithEither] = Expr(WithEither(Left(5)))
   def liftWithMapImpl(using Quotes): Expr[WithMap] = Expr(WithMap(Map("a" -> 1, "b" -> 2)))
   def liftWithSetImpl(using Quotes): Expr[WithSet] = Expr(WithSet(Set(1L, 2L)))

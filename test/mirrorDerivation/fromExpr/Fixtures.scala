@@ -2,6 +2,7 @@ package halotukozak.mirrorDerivation.fromExpr
 
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
+import halotukozak.commons.{maybeFromExprFactory, maybeToExprFactory}
 import scala.annotation.nowarn
 
 // Plain product, primitives
@@ -39,6 +40,7 @@ case class Box[A](value: A) derives FromExprFactory, ToExprFactory
 // Container-typed fields, now handled by dedicated container Factory instances
 case class Tagged(tags: List[Int]) derives ToExprFactory, FromExprFactory
 case class WithOpt(o: Option[String]) derives ToExprFactory, FromExprFactory
+case class WithMaybe(m: String | Null) derives ToExprFactory, FromExprFactory
 case class WithEither(e: Either[Int, String]) derives ToExprFactory, FromExprFactory
 case class WithMap(m: Map[String, Int]) derives ToExprFactory, FromExprFactory
 case class WithSet(s: Set[Long]) derives ToExprFactory, FromExprFactory
@@ -283,6 +285,7 @@ object Macro:
     val arrayBack = summon[FromExpr[WithArray]].unapply(Expr(WithArray(Array(1, 2, 3))))
     Expr(
       roundTrip(Tagged(List(1, 2, 3))) && roundTrip(WithOpt(Some("hi"))) && roundTrip(WithOpt(None)) &&
+        roundTrip(WithMaybe("hi")) && roundTrip(WithMaybe(null)) &&
         roundTrip(WithEither(Left(5): Either[Int, String])) && roundTrip(WithEither(Right("r"): Either[Int, String])) &&
         roundTrip(WithMap(Map("a" -> 1, "b" -> 2))) && roundTrip(WithSet(Set(1L, 2L))) &&
         roundTrip(WithTuple((1, List("a", "b")))) && arrayBack.exists(_.a.sameElements(Array(1, 2, 3))),

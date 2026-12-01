@@ -98,6 +98,13 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   w.n + w.inner.map(deepSumOption).getOrElse(0)
 ```
 
+### Maybe
+
+- `Maybe[A]` — an alias for `A | Null` (under `-Yexplicit-nulls`), with the Elvis operator `?:`, `?>` (map),
+  and `takeIf` / `takeUnless`.
+- `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
+  you derive.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
