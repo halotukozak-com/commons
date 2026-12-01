@@ -71,7 +71,7 @@ class MaybeTest extends munit.FunSuite:
 
   test("simpleCase") {
     val result = nullable {
-      "s".length.!!
+      Some("s".length).!!
     }
     assertEquals(result, 1)
   }
@@ -79,7 +79,7 @@ class MaybeTest extends munit.FunSuite:
   test("multipleTypes") {
     val result = nullable {
       val number = "s".length
-      val string = number.toString.!!
+      val string = Option(number.toString).!!
       string
     }
     assertEquals(result, "1")
@@ -142,7 +142,7 @@ class MaybeTest extends munit.FunSuite:
 
   test("whenExpression") {
     val result = nullable {
-      val number = "s".length.!!
+      val number = Option("s".length).!!
       val string = (number match
         case 1 => number.toString
         case _ => null
@@ -154,7 +154,7 @@ class MaybeTest extends munit.FunSuite:
 
   test("ifExpression") {
     val result = nullable {
-      val number = "s".length.!!
+      val number = Option("s".length).!!
       val string = (if number == 1 then number.toString else null).!!
       string
     }
@@ -163,7 +163,7 @@ class MaybeTest extends munit.FunSuite:
 
   test("ifExpressionShortCircuit") {
     val result = nullable {
-      val number = "s".length.!!
+      val number = Option("s".length).!!
       val string = (if number != 1 then number.toString else null).!!
       string
     }
@@ -181,7 +181,7 @@ class MaybeTest extends munit.FunSuite:
   test("recoverWorksAsExpected") {
     val result = nullable {
       val one: Int = recover((null: Maybe[Int]).!!)(_ => 1)
-      val two = 2.!!
+      val two = Option(2).!!
       one + two
     }
     assertEquals(result, 3)
@@ -433,4 +433,17 @@ class MaybeTest extends munit.FunSuite:
     def absent: Maybe[String] = null
     assertEquals((present ?> (_.length)) ?: 0, 3)
     assertEquals(absent.?>(_.length) ?: 0, 0)
+  }
+
+  test("!! does not compile for a type that is neither a Branch nor includes Null") {
+    assert(compiletime.testing.typeChecks("""option { (null: Maybe[String]).!! }"""))
+    assert(!compiletime.testing.typeChecks("""option { 5.!! }"""))
+    assert(!compiletime.testing.typeChecks("""option { "a".!! }"""))
+    assert(!compiletime.testing.typeChecks("""option { scala.concurrent.Future.successful(1).!! }"""))
+  }
+
+  test("bindAll on lazy collections checks every element inside the scope") {
+    assertEquals(option(LazyList(Some(1), None).bindAll), None)
+    assertEquals(option(List(Some(1), None).view.bindAll), None)
+    assertEquals(option(LazyList(Some(1), Some(2)).bindAll).map(_.toList), Some(List(1, 2)))
   }

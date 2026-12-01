@@ -13,6 +13,9 @@ inline def ensure[E: Raise](inline predicate: Boolean)(inline error: E): Unit =
   if !predicate then raise(error)
 
 extension [X](x: X)
-  /** Returns the value, or raises what `x` holds instead: `null` for a [[Maybe]] or `Option`, the `Left` of an `Either`, the exception of a `Failure`. */
-  inline def !![V, E](using unwrap: Unwrap[X, V, E], raise: Raise[E]): V =
+  /**
+   * Returns the value, or raises what `x` holds instead: `null` for a [[Maybe]] or `Option`, the left of an `Either`,
+   * the exception of a `Failure`.
+   */
+  inline def !![V, E](using unwrap: Branch.Of[X, V, E], raise: Raise[E]): V =
     if unwrap.isFailed(x) then raise.raise(unwrap.error(x)) else unwrap.unwrap(x)
