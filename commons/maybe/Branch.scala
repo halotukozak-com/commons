@@ -68,15 +68,16 @@ trait SingletonBranch[F[_]] extends Branch[F] {
 object Branch:
 
   /**
-   * Postfix syntax for anything that has a [[Branch]] instance, and for a [[Maybe]]. It is opt-in:
-   * `import halotukozak.commons.Branch.syntax.*`.
+   * Postfix syntax for anything that has a [[Branch]] instance, and for a [[Maybe]]. It is a given of its own, so that
+   * `import halotukozak.commons.Branch.given` brings it in along with the instances.
    *
    * A [[Maybe]] is guarded the same way as `!!` is: the receiver must include `Null`, so that `5.isFailed` or
    * `"a".unwrap` do not compile. Every type is a subtype of `A | Null`, so a catch-all extension would accept them.
+   * That is also why the instance for Maybe does not carry the syntax itself: as its members it would reach every type.
    */
-  object syntax:
+  trait Syntax {
 
-    extension [F[_], A](elem: F[A])(using branch: Branch[F])
+    extension [F[_], A](elem: F[A])(using branch: Branch[F]) {
       def unwrap: A = branch.unwrap(elem)
       def isFailed: Boolean = branch.isFailed(elem)
       def error: branch.Error = branch.error(elem)
@@ -84,17 +85,22 @@ object Branch:
       def toOption: Option[A] = branch.toOption(elem)
       def toMaybe: Maybe[A] = branch.toMaybe(elem)
       def toEither[L](left: => L): Either[L, A] = branch.toEither(elem)(left)
+    }
 
-    extension [X](elem: X)
-      inline def unwrap[V](using X <:< (V | Null), Null <:< X): V = elem.asInstanceOf[V]
-      inline def isFailed(using Null <:< X): Boolean = elem == null
-      inline def error(using Null <:< X): Null = null
-      inline def isWrapped(using Null <:< X): Boolean = elem != null
-      inline def toOption[V](using X <:< (V | Null), Null <:< X): Option[V] =
+    extension [X](elem: X)(using Null <:< X) {
+      inline def unwrap[V](using X <:< (V | Null)): V = elem.asInstanceOf[V]
+      inline def isFailed: Boolean = elem == null
+      inline def error: Null = null
+      inline def isWrapped: Boolean = elem != null
+      inline def toOption[V](using X <:< (V | Null)): Option[V] =
         if elem == null then None else Some(elem.asInstanceOf[V])
-      inline def toMaybe[V](using X <:< (V | Null), Null <:< X): Maybe[V] = elem.asInstanceOf[Maybe[V]]
-      inline def toEither[V, L](left: => L)(using X <:< (V | Null), Null <:< X): Either[L, V] =
+      inline def toMaybe[V](using X <:< (V | Null)): Maybe[V] = elem.asInstanceOf[Maybe[V]]
+      inline def toEither[V, L](left: => L)(using X <:< (V | Null)): Either[L, V] =
         if elem == null then Left(left) else Right(elem.asInstanceOf[V])
+    }
+  }
+
+  given syntax: Syntax = new Syntax {}
 
   given SingletonBranch[Option]:
     type Failed[T] = None.type
