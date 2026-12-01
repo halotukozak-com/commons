@@ -98,6 +98,30 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   w.n + w.inner.map(deepSumOption).getOrElse(0)
 ```
 
+### Maybe, Raise, Branch
+
+- `Maybe[A]` — an alias for `A | Null` (under `-Yexplicit-nulls`), with the Elvis operator `?:`, `?>` (map),
+  and `takeIf` / `takeUnless`.
+- `Raise[E]` and the scopes `nullable`, `option`, `either`, `recover`, `withError`, `fold`, `catchRaise`,
+  built on `scala.util.boundary`, plus `ensure` / `assume` guards.
+- `!!` unwraps a `Maybe`, `Option`, `Either` or `Try` inside a scope, raising the empty case;
+  `bindAll` does the same for a whole collection, map or iterator.
+- `Branch[F]` — the typeclass behind `!!`: a container that either holds a value or is empty and says why.
+  Give your own container an instance to get `!!` and `bindAll` for it. `SingletonBranch[F]` is the case where the
+  empty value says nothing (`Option`, `Maybe`) and is therefore unique.
+- `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
+  you derive.
+
+```scala
+import halotukozak.commons.*
+import halotukozak.commons.raise.*
+
+val port: Int = either[String, Int] {
+  val raw = sys.env.get("PORT").toRight("PORT is not set").!!
+  raw.toIntOption.toRight("PORT is not a number").!!
+}.getOrElse(8080)
+```
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
