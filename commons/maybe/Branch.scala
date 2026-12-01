@@ -67,13 +67,6 @@ trait SingletonBranch[F[_]] extends Branch[F] {
 
 object Branch:
 
-  // Postfix forms of the accessors and conversions, for anything that has a [[Branch]] instance and for a [[Maybe]].
-  // `import halotukozak.commons.Branch.*` brings them in; the instances themselves need no import.
-  //
-  // A Maybe is guarded the same way as `!!` is: the receiver must include `Null`, so that `5.isFailed` or `"a".unwrap`
-  // do not compile. Every type is a subtype of `A | Null`, so a catch-all extension would accept them. That is also why
-  // these are not members of the instances: as members of the instance for Maybe they would reach every type.
-
   extension [F[_], A](elem: F[A])(using branch: Branch[F]) {
     def unwrap: A = branch.unwrap(elem)
     def isFailed: Boolean = branch.isFailed(elem)
