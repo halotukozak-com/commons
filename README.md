@@ -98,15 +98,29 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   w.n + w.inner.map(deepSumOption).getOrElse(0)
 ```
 
-### Maybe and Branch
+### Maybe, Raise, Branch
 
 - `Maybe[A]` — an alias for `A | Null` (under `-Yexplicit-nulls`), with the Elvis operator `?:`, `?>` (map),
   and `takeIf` / `takeUnless`.
-- `Branch[F]` — a typeclass for containers that either hold a value or have failed and say why: `Option`, `Maybe`,
-  `Try` and a right-biased `Either`, convertible to one another. `SingletonBranch[F]` is the case where the failed
-  value says nothing (`Option`, `Maybe`) and is therefore unique.
+- `Raise[E]` and the scopes `maybe`, `option`, `either`, `recover`, `withError` and `fold`,
+  built on `scala.util.boundary`, plus `ensure` / `assume` guards.
+- `!!` unwraps a `Maybe`, `Option`, `Either` or `Try` inside a scope, raising the failed case;
+  `bindAll` does the same for a whole collection, map or iterator.
+- `Branch[F]` — the typeclass behind `!!`: a container that either holds a value or has failed and says why.
+  Give your own container an instance to get `!!` and `bindAll` for it. `SingletonBranch[F]` is the case where the
+  failed value says nothing (`Option`, `Maybe`) and is therefore unique.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
   you derive.
+
+```scala
+import halotukozak.commons.*
+import halotukozak.commons.raise.*
+
+val port: Int = either[String, Int] {
+  val raw = sys.env.get("PORT").toRight("PORT is not set").!!
+  raw.toIntOption.toRight("PORT is not a number").!!
+}.getOrElse(8080)
+```
 
 ## License
 
