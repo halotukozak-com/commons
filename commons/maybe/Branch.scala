@@ -77,18 +77,6 @@ object Branch:
     def toEither[L](left: => L): Either[L, A] = branch.toEither(elem)(left)
   }
 
-  extension [X](elem: X)(using Null <:< X) {
-    inline def unwrap[V](using X <:< (V | Null)): V = elem.asInstanceOf[V]
-    inline def isFailed: Boolean = elem == null
-    inline def error: Null = null
-    inline def isWrapped: Boolean = elem != null
-    inline def toOption[V](using X <:< (V | Null)): Option[V] =
-      if elem == null then None else Some(elem.asInstanceOf[V])
-    inline def toMaybe[V](using X <:< (V | Null)): Maybe[V] = elem.asInstanceOf[Maybe[V]]
-    inline def toEither[V, L](left: => L)(using X <:< (V | Null)): Either[L, V] =
-      if elem == null then Left(left) else Right(elem.asInstanceOf[V])
-  }
-
   given SingletonBranch[Option]:
     type Failed[T] = None.type
     type Wrapped[T] = Some[T]

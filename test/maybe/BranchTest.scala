@@ -17,6 +17,7 @@ class BranchTest extends munit.FunSuite:
   private def some: Option[Int] = Some(1)
   private def left: Either[String, Int] = Left("e")
   private def right: Either[String, Int] = Right(1)
+  private def maybe: Branch[Maybe] = summon[Branch[Maybe]]
 
   // --- the instances ---
 
@@ -57,8 +58,8 @@ class BranchTest extends munit.FunSuite:
   // --- the derived conversions ---
 
   test("toOption") {
-    assertEquals(absent.toOption, None)
-    assertEquals(present.toOption, Some(1))
+    assertEquals(maybe.toOption(absent), None)
+    assertEquals(maybe.toOption(present), Some(1))
     assertEquals(summon[Branch[[R] =>> Either[String, R]]].toOption(left), None)
   }
 
@@ -70,14 +71,14 @@ class BranchTest extends munit.FunSuite:
   }
 
   test("toEither") {
-    assertEquals(absent.toEither("e"), Left("e"))
-    assertEquals(present.toEither("e"), Right(1))
+    assertEquals(maybe.toEither(absent)("e"), Left("e"))
+    assertEquals(maybe.toEither(present)("e"), Right(1))
     assertEquals(none.toEither("e"), Left("e"))
     assertEquals(some.toEither("e"), Right(1))
   }
 
   test("toEither: the left value is lazy") {
-    assertEquals(present.toEither(throwing()), Right(1))
+    assertEquals(maybe.toEither(present)(throwing()), Right(1))
   }
 
   // --- the contract: fail / wrap / isFailed / error / unwrap ---
@@ -126,11 +127,11 @@ class BranchTest extends munit.FunSuite:
 
   test("fail: the empty variant, statically typed; Option and Maybe ignore the error") {
     val option: None.type = summon[Branch[Option]].fail[Int](null)
-    val maybe: Null = summon[Branch[Maybe]].fail[Int](null)
+    val failedMaybe: Null = summon[Branch[Maybe]].fail[Int](null)
     val either: Left[String, Int] = summon[Branch[[R] =>> Either[String, R]]].fail[Int]("e")
     val attempt: Failure[Int] = summon[Branch[Try]].fail[Int](IllegalStateException("x"))
     assertEquals(option, None)
-    assertEquals(maybe, null)
+    assertEquals(failedMaybe, null)
     assertEquals(either, Left("e"))
     assert(attempt.isFailure)
   }
@@ -145,18 +146,14 @@ class BranchTest extends munit.FunSuite:
     assert(!compiletime.testing.typeChecks("summon[SingletonBranch[Try]]"))
   }
 
-  // `syntax` guards a Maybe like `!!` does: every type is a subtype of `A | Null`, so a catch-all would accept them all.
-
-  test("syntax: compiles for what has a Branch instance, or a Maybe") {
+  test("postfix forms: compile for what has a Branch instance") {
     assert(compiletime.testing.typeChecks("""some.isFailed"""))
     assert(compiletime.testing.typeChecks("""right.toOption"""))
     assert(compiletime.testing.typeChecks("""absent.isFailed"""))
-    assert(compiletime.testing.typeChecks("""present.toEither("e")"""))
   }
 
-  test("syntax: does not compile for a type that is neither") {
+  test("postfix forms: do not compile for a type that has no instance") {
     assert(!compiletime.testing.typeChecks("""5.isFailed"""))
     assert(!compiletime.testing.typeChecks(""""a".unwrap"""))
-    assert(!compiletime.testing.typeChecks("""List(1).isWrapped"""))
     assert(!compiletime.testing.typeChecks("""List(1).toOption"""))
   }
