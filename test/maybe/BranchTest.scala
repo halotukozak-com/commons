@@ -82,7 +82,7 @@ class BranchTest extends munit.FunSuite:
     assertEquals(present.toEither(throwing()), Right(1))
   }
 
-  // --- the contract: fail / apply / isEmpty / error / unwrap ---
+  // --- the contract: fail / wrap / isEmpty / error / unwrap ---
 
   private def contract[F[_], A](using ext: Branch[F])(e: ext.Error, x: F[A]): Unit =
     val failed = ext.fail[A](e)
@@ -112,18 +112,18 @@ class BranchTest extends munit.FunSuite:
     contract[Try, Int](boom, Success(1))
   }
 
-  test("apply wraps the value in the non-empty variant, statically typed") {
-    val option: Some[Int] = summon[Branch[Option]](1)
-    val either: Right[String, Int] = summon[Branch[[R] =>> Either[String, R]]](1)
-    val attempt: Success[Int] = summon[Branch[Try]](1)
+  test("wrap wraps the value in the non-empty variant, statically typed") {
+    val option: Some[Int] = summon[Branch[Option]].wrap(1)
+    val either: Right[String, Int] = summon[Branch[[R] =>> Either[String, R]]].wrap(1)
+    val attempt: Success[Int] = summon[Branch[Try]].wrap(1)
     assertEquals(option, Some(1))
     assertEquals(either, Right(1))
     assertEquals(attempt, Success(1))
-    assertEquals(summon[Branch[Maybe]](1), 1)
+    assertEquals(summon[Branch[Maybe]].wrap(1), 1)
   }
 
-  test("apply: Maybe cannot tell a wrapped null from an empty one") {
-    assert(summon[Branch[Maybe]].isEmpty(summon[Branch[Maybe]][Maybe[Int]](null)))
+  test("wrap: Maybe cannot tell a wrapped null from an empty one") {
+    assert(summon[Branch[Maybe]].isEmpty(summon[Branch[Maybe]].wrap[Maybe[Int]](null)))
   }
 
   test("fail: the empty variant, statically typed; Option and Maybe ignore the error") {
@@ -179,7 +179,7 @@ class BranchTest extends munit.FunSuite:
       type Error = String
       type Left[T] = Box[T]
       type Right[T] = Box[T]
-      def apply[T](a: T): Box[T] = Box(a, full = true)
+      def wrap[T](a: T): Box[T] = Box(a, full = true)
       def fail[T](e: String): Box[T] = Box(null.asInstanceOf[T], full = false)
       extension [A](elem: Box[A])
         def unwrap: A = elem.value

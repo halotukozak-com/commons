@@ -26,11 +26,11 @@ trait Branch[F[_]] {
   /** The empty variant of `F[T]`: what [[fail]] builds. */
   type Left[T] <: F[T]
 
-  /** The non-empty variant of `F[T]`: what [[apply]] builds. */
+  /** The non-empty variant of `F[T]`: what [[wrap]] builds. */
   type Right[T] <: F[T]
 
   /** Wraps `a`. The result is never empty, unless `F` is [[Maybe]] and `a` is itself `null`. */
-  def apply[T](a: T): Right[T]
+  def wrap[T](a: T): Right[T]
 
   /** The empty `F[T]` that holds `e`: `fail(e).error == e`. */
   def fail[T](e: Error): Left[T]
@@ -71,7 +71,7 @@ object Branch:
   given SingletonBranch[Option]:
     type Left[T] = None.type
     type Right[T] = Some[T]
-    def apply[T](a: T): Some[T] = Some(a)
+    def wrap[T](a: T): Some[T] = Some(a)
     def empty[T]: None.type = None
 
     extension [A](elem: Option[A]) {
@@ -84,7 +84,7 @@ object Branch:
     type Error = L
     type Left[T] = util.Left[L, T]
     type Right[T] = util.Right[L, T]
-    def apply[T](a: T): util.Right[L, T] = util.Right(a)
+    def wrap[T](a: T): util.Right[L, T] = util.Right(a)
     def fail[T](e: L): util.Left[L, T] = util.Left(e)
 
     extension [R](elem: Either[L, R]) {
@@ -96,7 +96,7 @@ object Branch:
   given SingletonBranch[Maybe]:
     type Left[T] = Null
     type Right[T] = T
-    def apply[T](a: T): T = a
+    def wrap[T](a: T): T = a
     def empty[T]: Null = null
 
     extension [A](elem: Maybe[A]) {
@@ -109,7 +109,7 @@ object Branch:
     type Error = Throwable
     type Left[T] = Failure[T]
     type Right[T] = Success[T]
-    def apply[T](a: T): Success[T] = Success(a)
+    def wrap[T](a: T): Success[T] = Success(a)
     def fail[T](e: Throwable): Failure[T] = Failure(e)
 
     extension [A](elem: Try[A]) {
