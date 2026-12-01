@@ -77,7 +77,7 @@ object Branch:
     def toEither[L](left: => L): Either[L, A] = branch.toEither(elem)(left)
   }
 
-  given SingletonBranch[Option]:
+  given optionBranch: SingletonBranch[Option]:
     type Failed[T] = None.type
     type Wrapped[T] = Some[T]
     def wrap[T](a: T): Some[T] = Some(a)
@@ -87,7 +87,7 @@ object Branch:
     def isFailed[A](elem: Option[A]): Boolean = elem.isEmpty
     def error[A](elem: Option[A]): Null = null
 
-  given [L] => Branch[[R] =>> Either[L, R]]:
+  given eitherBranch: [L] => Branch[[R] =>> Either[L, R]]:
     type Error = L
     type Failed[T] = Left[L, T]
     type Wrapped[T] = Right[L, T]
@@ -98,7 +98,7 @@ object Branch:
     def isFailed[R](elem: Either[L, R]): Boolean = elem.isLeft
     def error[R](elem: Either[L, R]): L = elem.swap.getOrElse(throw NoSuchElementException("error on Right"))
 
-  given SingletonBranch[Maybe]:
+  given maybeBranch: SingletonBranch[Maybe]:
     type Failed[T] = Null
     type Wrapped[T] = T
     def wrap[T](a: T): T = a
@@ -108,7 +108,7 @@ object Branch:
     def isFailed[A](elem: Maybe[A]): Boolean = elem == null
     def error[A](elem: Maybe[A]): Null = null
 
-  given Branch[Try]:
+  given tryBranch: Branch[Try]:
     type Error = Throwable
     type Failed[T] = Failure[T]
     type Wrapped[T] = Success[T]
