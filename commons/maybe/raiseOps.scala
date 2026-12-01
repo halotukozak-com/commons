@@ -15,4 +15,4 @@ inline def ensure[E: Raise](inline predicate: Boolean)(inline error: E): Unit =
 extension [X](x: X)
   /** Returns the value, or raises what `x` holds instead: `null` for a [[Maybe]] or `Option`, the `Left` of an `Either`, the exception of a `Failure`. */
   inline def !![V, E](using unwrap: Unwrap[X, V, E], raise: Raise[E]): V =
-    if unwrap.isEmpty(x) then raise.raise(unwrap.error(x)) else unwrap.unwrap(x)
+    if unwrap.isFailed(x) then raise.raise(unwrap.error(x)) else unwrap.unwrap(x)

@@ -22,36 +22,36 @@ class BranchTest extends munit.FunSuite:
 
   // --- the instances ---
 
-  test("Option: isEmpty / isDefined / unwrap / error") {
+  test("Option: isFailed / isWrapped / unwrap / error") {
     val ext = summon[Branch[Option]]
-    assert(ext.isEmpty(none))
-    assert(!ext.isDefined(none))
-    assert(ext.isDefined(some))
+    assert(ext.isFailed(none))
+    assert(!ext.isWrapped(none))
+    assert(ext.isWrapped(some))
     assertEquals(ext.unwrap(some), 1)
     assert(ext.error(none) == null)
   }
 
-  test("Either: isEmpty / isDefined / unwrap / error") {
+  test("Either: isFailed / isWrapped / unwrap / error") {
     val ext = summon[Branch[[R] =>> Either[String, R]]]
-    assert(ext.isEmpty(left))
-    assert(ext.isDefined(right))
+    assert(ext.isFailed(left))
+    assert(ext.isWrapped(right))
     assertEquals(ext.unwrap(right), 1)
     assertEquals(ext.error(left), "e")
   }
 
-  test("Maybe: isEmpty / isDefined / unwrap / error") {
+  test("Maybe: isFailed / isWrapped / unwrap / error") {
     val ext = summon[Branch[Maybe]]
-    assert(ext.isEmpty(absent))
-    assert(ext.isDefined(present))
+    assert(ext.isFailed(absent))
+    assert(ext.isWrapped(present))
     assertEquals(ext.unwrap(present), 1)
     assert(ext.error(absent) == null)
   }
 
-  test("Try: isEmpty / isDefined / unwrap / error") {
+  test("Try: isFailed / isWrapped / unwrap / error") {
     val ext = summon[Branch[Try]]
     val boom = RuntimeException("boom")
-    assert(ext.isEmpty(Failure(boom)))
-    assert(ext.isDefined(Success(1)))
+    assert(ext.isFailed(Failure(boom)))
+    assert(ext.isWrapped(Success(1)))
     assertEquals(ext.unwrap(Success(1)), 1)
     assertEquals(ext.error(Failure(boom)), boom)
   }
@@ -82,13 +82,13 @@ class BranchTest extends munit.FunSuite:
     assertEquals(present.toEither(throwing()), Right(1))
   }
 
-  // --- the contract: fail / wrap / isEmpty / error / unwrap ---
+  // --- the contract: fail / wrap / isFailed / error / unwrap ---
 
   private def contract[F[_], A](using ext: Branch[F])(e: ext.Error, x: F[A]): Unit =
     val failed = ext.fail[A](e)
-    assert(failed.isEmpty)
+    assert(failed.isFailed)
     assertEquals(failed.error, e)
-    if x.isEmpty then assertEquals(ext.fail[A](x.error), x)
+    if x.isFailed then assertEquals(ext.fail[A](x.error), x)
     else assertEquals(x.toEither(()), Right(x.unwrap))
 
   test("contract: Option") {
@@ -123,7 +123,7 @@ class BranchTest extends munit.FunSuite:
   }
 
   test("wrap: Maybe cannot tell a wrapped null from an empty one") {
-    assert(summon[Branch[Maybe]].isEmpty(summon[Branch[Maybe]].wrap[Maybe[Int]](null)))
+    assert(summon[Branch[Maybe]].isFailed(summon[Branch[Maybe]].wrap[Maybe[Int]](null)))
   }
 
   test("fail: the empty variant, statically typed; Option and Maybe ignore the error") {
@@ -177,13 +177,13 @@ class BranchTest extends munit.FunSuite:
     final case class Box[A](value: A, full: Boolean)
     given Branch[Box]:
       type Error = String
-      type Left[T] = Box[T]
-      type Right[T] = Box[T]
+      type Failed[T] = Box[T]
+      type Wrapped[T] = Box[T]
       def wrap[T](a: T): Box[T] = Box(a, full = true)
       def fail[T](e: String): Box[T] = Box(null.asInstanceOf[T], full = false)
       extension [A](elem: Box[A])
         def unwrap: A = elem.value
-        def isEmpty: Boolean = !elem.full
+        def isFailed: Boolean = !elem.full
         def error: String = "empty box"
 
     // the generic `!!` and `bindAll` come from the instance, no per-type overload needed

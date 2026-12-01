@@ -8,10 +8,10 @@ import scala.util.{Failure, Success, Try}
  * `Either`. Anything with an instance can be viewed as an `Either[Error, A]`.
  *
  * An instance keeps these rules:
- *   1. `fail(e).isEmpty`
+ *   1. `fail(e).isFailed`
  *   2. `fail(e).error == e`
- *   3. if `x.isEmpty` then `fail(x.error) == x`
- *   4. if `!x.isEmpty` then `x.toEither(_) == Right(x.unwrap)`
+ *   3. if `x.isFailed` then `fail(x.error) == x`
+ *   4. if `x.isWrapped` then `x.toEither(_) == Right(x.unwrap)`
  *
  * It does not claim the laws of a functor or a monad.
  */
@@ -24,31 +24,31 @@ trait Branch[F[_]] {
   type Error
 
   /** The empty variant of `F[T]`: what [[fail]] builds. */
-  type Left[T] <: F[T]
+  type Failed[T] <: F[T]
 
   /** The non-empty variant of `F[T]`: what [[wrap]] builds. */
-  type Right[T] <: F[T]
+  type Wrapped[T] <: F[T]
 
   /** Wraps `a`. The result is never empty, unless `F` is [[Maybe]] and `a` is itself `null`. */
-  def wrap[T](a: T): Right[T]
+  def wrap[T](a: T): Wrapped[T]
 
   /** The empty `F[T]` that holds `e`: `fail(e).error == e`. */
-  def fail[T](e: Error): Left[T]
+  def fail[T](e: Error): Failed[T]
 
   extension [A](elem: F[A]) {
 
     /** The value. Only valid when `elem` is not empty. */
     def unwrap: A
-    def isEmpty: Boolean
+    def isFailed: Boolean
 
     /** What `elem` holds instead of a value. Only valid when `elem` is empty. */
     def error: Error
 
-    final def isDefined: Boolean = !elem.isEmpty
+    final def isWrapped: Boolean = !elem.isFailed
 
-    final def toOption: Option[A] = if elem.isEmpty then None else Some(elem.unwrap)
-    final def toMaybe: Maybe[A] = if elem.isEmpty then null else elem.unwrap
-    final def toEither[L](left: => L): Either[L, A] = if elem.isEmpty then Left(left) else Right(elem.unwrap)
+    final def toOption: Option[A] = if elem.isFailed then None else Some(elem.unwrap)
+    final def toMaybe: Maybe[A] = if elem.isFailed then null else elem.unwrap
+    final def toEither[L](left: => L): Either[L, A] = if elem.isFailed then Left(left) else Right(elem.unwrap)
   }
 
 }
@@ -61,59 +61,59 @@ trait SingletonBranch[F[_]] extends Branch[F] {
   type Error = Null
 
   /** The empty `F[T]`. */
-  def empty[T]: Left[T]
+  def empty[T]: Failed[T]
 
-  final def fail[T](e: Null): Left[T] = empty
+  final def fail[T](e: Null): Failed[T] = empty
 }
 
 object Branch:
 
   given SingletonBranch[Option]:
-    type Left[T] = None.type
-    type Right[T] = Some[T]
+    type Failed[T] = None.type
+    type Wrapped[T] = Some[T]
     def wrap[T](a: T): Some[T] = Some(a)
     def empty[T]: None.type = None
 
     extension [A](elem: Option[A]) {
       def unwrap: A = elem.get
-      def isEmpty: Boolean = elem.isEmpty
+      def isFailed: Boolean = elem.isEmpty
       def error: Null = null
     }
 
   given [L] => Branch[[R] =>> Either[L, R]]:
     type Error = L
-    type Left[T] = util.Left[L, T]
-    type Right[T] = util.Right[L, T]
-    def wrap[T](a: T): util.Right[L, T] = util.Right(a)
-    def fail[T](e: L): util.Left[L, T] = util.Left(e)
+    type Failed[T] = Left[L, T]
+    type Wrapped[T] = Right[L, T]
+    def wrap[T](a: T): Right[L, T] = Right(a)
+    def fail[T](e: L): Left[L, T] = Left(e)
 
     extension [R](elem: Either[L, R]) {
       def unwrap: R = elem.getOrElse(throw NoSuchElementException("unwrap on Left"))
-      def isEmpty: Boolean = elem.isLeft
+      def isFailed: Boolean = elem.isLeft
       def error: L = elem.swap.getOrElse(throw NoSuchElementException("error on Right"))
     }
 
   given SingletonBranch[Maybe]:
-    type Left[T] = Null
-    type Right[T] = T
+    type Failed[T] = Null
+    type Wrapped[T] = T
     def wrap[T](a: T): T = a
     def empty[T]: Null = null
 
     extension [A](elem: Maybe[A]) {
       def unwrap: A = elem.asInstanceOf[A]
-      def isEmpty: Boolean = elem == null
+      def isFailed: Boolean = elem == null
       def error: Null = null
     }
 
   given Branch[Try]:
     type Error = Throwable
-    type Left[T] = Failure[T]
-    type Right[T] = Success[T]
+    type Failed[T] = Failure[T]
+    type Wrapped[T] = Success[T]
     def wrap[T](a: T): Success[T] = Success(a)
     def fail[T](e: Throwable): Failure[T] = Failure(e)
 
     extension [A](elem: Try[A]) {
       def unwrap: A = elem.get
-      def isEmpty: Boolean = elem.isFailure
+      def isFailed: Boolean = elem.isFailure
       def error: Throwable = elem.failed.get
     }
