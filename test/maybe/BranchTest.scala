@@ -1,6 +1,6 @@
 package halotukozak.commons
 
-import halotukozak.commons.Branch.given
+import halotukozak.commons.Branch.syntax.*
 
 import scala.util.{Failure, Success, Try}
 
@@ -143,4 +143,20 @@ class BranchTest extends munit.FunSuite:
   test("SingletonBranch: Either and Try have no such instance") {
     assert(!compiletime.testing.typeChecks("summon[SingletonBranch[[R] =>> Either[String, R]]]"))
     assert(!compiletime.testing.typeChecks("summon[SingletonBranch[Try]]"))
+  }
+
+  // `syntax` guards a Maybe like `!!` does: every type is a subtype of `A | Null`, so a catch-all would accept them all.
+
+  test("syntax: compiles for what has a Branch instance, or a Maybe") {
+    assert(compiletime.testing.typeChecks("""some.isFailed"""))
+    assert(compiletime.testing.typeChecks("""right.toOption"""))
+    assert(compiletime.testing.typeChecks("""absent.isFailed"""))
+    assert(compiletime.testing.typeChecks("""present.toEither("e")"""))
+  }
+
+  test("syntax: does not compile for a type that is neither") {
+    assert(!compiletime.testing.typeChecks("""5.isFailed"""))
+    assert(!compiletime.testing.typeChecks(""""a".unwrap"""))
+    assert(!compiletime.testing.typeChecks("""List(1).isWrapped"""))
+    assert(!compiletime.testing.typeChecks("""List(1).toOption"""))
   }

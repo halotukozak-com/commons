@@ -36,21 +36,19 @@ trait Branch[-F[_]] {
   /** The failed `F[T]` that holds `e`: `fail(e).error == e`. */
   def fail[T](e: Error): Failed[T]
 
-  extension [A](elem: F[A]) {
+  /** The value. Only valid when `elem` is not failed. */
+  def unwrap[A](elem: F[A]): A
 
-    /** The value. Only valid when `elem` is not failed. */
-    def unwrap: A
-    def isFailed: Boolean
+  def isFailed[A](elem: F[A]): Boolean
 
-    /** What `elem` holds instead of a value. Only valid when `elem` has failed. */
-    def error: Error
+  /** What `elem` holds instead of a value. Only valid when `elem` has failed. */
+  def error[A](elem: F[A]): Error
 
-    def isWrapped: Boolean = !elem.isFailed
+  def isWrapped[A](elem: F[A]): Boolean = !isFailed(elem)
 
-    def toOption: Option[A] = if elem.isFailed then None else Some(elem.unwrap)
-    def toMaybe: Maybe[A] = if elem.isFailed then null else elem.unwrap
-    def toEither[L](left: => L): Either[L, A] = if elem.isFailed then Left(left) else Right(elem.unwrap)
-  }
+  def toOption[A](elem: F[A]): Option[A] = if isFailed(elem) then None else Some(unwrap(elem))
+  def toMaybe[A](elem: F[A]): Maybe[A] = if isFailed(elem) then null else unwrap(elem)
+  def toEither[A, L](elem: F[A])(left: => L): Either[L, A] = if isFailed(elem) then Left(left) else Right(unwrap(elem))
 
 }
 
@@ -69,17 +67,44 @@ trait SingletonBranch[F[_]] extends Branch[F] {
 
 object Branch:
 
+  /**
+   * Postfix syntax for anything that has a [[Branch]] instance, and for a [[Maybe]]. It is opt-in:
+   * `import halotukozak.commons.Branch.syntax.*`.
+   *
+   * A [[Maybe]] is guarded the same way as `!!` is: the receiver must include `Null`, so that `5.isFailed` or
+   * `"a".unwrap` do not compile. Every type is a subtype of `A | Null`, so a catch-all extension would accept them.
+   */
+  object syntax:
+
+    extension [F[_], A](elem: F[A])(using branch: Branch[F])
+      def unwrap: A = branch.unwrap(elem)
+      def isFailed: Boolean = branch.isFailed(elem)
+      def error: branch.Error = branch.error(elem)
+      def isWrapped: Boolean = branch.isWrapped(elem)
+      def toOption: Option[A] = branch.toOption(elem)
+      def toMaybe: Maybe[A] = branch.toMaybe(elem)
+      def toEither[L](left: => L): Either[L, A] = branch.toEither(elem)(left)
+
+    extension [X](elem: X)
+      inline def unwrap[V](using X <:< (V | Null), Null <:< X): V = elem.asInstanceOf[V]
+      inline def isFailed(using Null <:< X): Boolean = elem == null
+      inline def error(using Null <:< X): Null = null
+      inline def isWrapped(using Null <:< X): Boolean = elem != null
+      inline def toOption[V](using X <:< (V | Null), Null <:< X): Option[V] =
+        if elem == null then None else Some(elem.asInstanceOf[V])
+      inline def toMaybe[V](using X <:< (V | Null), Null <:< X): Maybe[V] = elem.asInstanceOf[Maybe[V]]
+      inline def toEither[V, L](left: => L)(using X <:< (V | Null), Null <:< X): Either[L, V] =
+        if elem == null then Left(left) else Right(elem.asInstanceOf[V])
+
   given SingletonBranch[Option]:
     type Failed[T] = None.type
     type Wrapped[T] = Some[T]
     def wrap[T](a: T): Some[T] = Some(a)
     def empty[T]: None.type = None
 
-    extension [A](elem: Option[A]) {
-      def unwrap: A = elem.get
-      def isFailed: Boolean = elem.isEmpty
-      def error: Null = null
-    }
+    def unwrap[A](elem: Option[A]): A = elem.get
+    def isFailed[A](elem: Option[A]): Boolean = elem.isEmpty
+    def error[A](elem: Option[A]): Null = null
 
   given [L] => Branch[[R] =>> Either[L, R]]:
     type Error = L
@@ -88,11 +113,9 @@ object Branch:
     def wrap[T](a: T): Right[L, T] = Right(a)
     def fail[T](e: L): Left[L, T] = Left(e)
 
-    extension [R](elem: Either[L, R]) {
-      def unwrap: R = elem.getOrElse(throw NoSuchElementException("unwrap on Left"))
-      def isFailed: Boolean = elem.isLeft
-      def error: L = elem.swap.getOrElse(throw NoSuchElementException("error on Right"))
-    }
+    def unwrap[R](elem: Either[L, R]): R = elem.getOrElse(throw NoSuchElementException("unwrap on Left"))
+    def isFailed[R](elem: Either[L, R]): Boolean = elem.isLeft
+    def error[R](elem: Either[L, R]): L = elem.swap.getOrElse(throw NoSuchElementException("error on Right"))
 
   given SingletonBranch[Maybe]:
     type Failed[T] = Null
@@ -100,11 +123,9 @@ object Branch:
     def wrap[T](a: T): T = a
     def empty[T]: Null = null
 
-    extension [A](elem: Maybe[A]) {
-      def unwrap: A = elem.asInstanceOf[A]
-      def isFailed: Boolean = elem == null
-      def error: Null = null
-    }
+    def unwrap[A](elem: Maybe[A]): A = elem.asInstanceOf[A]
+    def isFailed[A](elem: Maybe[A]): Boolean = elem == null
+    def error[A](elem: Maybe[A]): Null = null
 
   given Branch[Try]:
     type Error = Throwable
@@ -113,8 +134,6 @@ object Branch:
     def wrap[T](a: T): Success[T] = Success(a)
     def fail[T](e: Throwable): Failure[T] = Failure(e)
 
-    extension [A](elem: Try[A]) {
-      def unwrap: A = elem.get
-      def isFailed: Boolean = elem.isFailure
-      def error: Throwable = elem.failed.get
-    }
+    def unwrap[A](elem: Try[A]): A = elem.get
+    def isFailed[A](elem: Try[A]): Boolean = elem.isFailure
+    def error[A](elem: Try[A]): Throwable = elem.failed.get
