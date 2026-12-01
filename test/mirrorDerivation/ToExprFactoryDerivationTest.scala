@@ -12,6 +12,8 @@ class ToExprFactoryDerivationTest extends munit.FunSuite:
     assert(Macro.liftMixed == Mixed("m", true, 1.5), Macro.liftMixed)
     assert(Macro.liftTagged == Tagged(List(1, 2, 3)), Macro.liftTagged)
     assert(Macro.liftWithOpt == WithOpt(Some("hi")), Macro.liftWithOpt)
+    assert(Macro.liftWithMaybe == WithMaybe("hi"), Macro.liftWithMaybe)
+    assert(Macro.liftWithMaybeNull == WithMaybe(null), Macro.liftWithMaybeNull)
     assert(Macro.liftWithEither == WithEither(Left(5)), Macro.liftWithEither)
     assert(Macro.liftWithMap == WithMap(Map("a" -> 1, "b" -> 2)), Macro.liftWithMap)
     assert(Macro.liftWithSet == WithSet(Set(1L, 2L)), Macro.liftWithSet)

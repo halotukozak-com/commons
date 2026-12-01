@@ -9,6 +9,8 @@
 //> using options -Ycheck:all
 //> using options -Yexplicit-nulls
 //> using options -Wsafe-init -Werror
+// the tests exercise `T | Null` on purpose, and evaluate expressions only to see whether they throw
+//> using test.options "-Wconf:msg=inferred to be union type:s" "-Wconf:msg=unused value:s"
 // methods past the compiler's hardcoded 3000-node coverage-instrumentation threshold (not configurable)
 // are left uninstrumented; CI's -Wall reports that, as an info so -Werror doesn't fail on it but it stays visible
 //> using options "-Wconf:msg=Skipping coverage instrumentation.*:i"
