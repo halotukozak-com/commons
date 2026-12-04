@@ -1,7 +1,6 @@
 package scala.quoted
 
-// capture checking is off here: the anonymous scala.quoted.FromExpr implementations capture `this`, but the compiler treats
-// FromExpr as a pure trait, so that capture cannot flow into the base type (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
 
 import QuotedFactoryGivens.given
 import scala.annotation.{publicInBinary, tailrec}
@@ -21,14 +20,14 @@ trait FromExprFactory[T]:
 object FromExprFactory:
   inline def derived[T: Mirror.Of as m]: FromExprFactory[T] = inline m match
     case given Mirror.ProductOf[T] =>
-      derivedProduct[T](
+      derivedProduct[T](() =>
         compiletime
           .summonAll[Tuple.Map[m.MirroredElemTypes, FromExprFactory]]
           .toList
           .asInstanceOf[List[FromExprFactory[Any]]],
       )
     case given Mirror.SumOf[T] =>
-      derivedSum[T](summonAllOrDerive[m.MirroredElemTypes])
+      derivedSum[T](() => summonAllOrDerive[m.MirroredElemTypes])
 
   inline private def summonAllOrDerive[Elems <: Tuple]: List[FromExprFactory[Any]] =
     inline compiletime.erasedValue[Elems] match
@@ -39,10 +38,12 @@ object FromExprFactory:
     case fe: FromExprFactory[T] => fe
     case given Mirror.Of[T] => derived[T]
 
+  // `Function0`, not a by-name parameter: a pure thunk keeps the factory, and the instances it builds, pure under
+  // capture checking (and scalafmt cannot parse the pure by-name `-> A`)
   @publicInBinary private[quoted] def derivedProduct[T: Mirror.ProductOf as m](
-    elemInstances: => List[FromExprFactory[Any]],
+    elemInstances: Function0[List[FromExprFactory[Any]]],
   ): FromExprFactory[T] = new FromExprFactory[T]:
-    private lazy val elems = elemInstances
+    private lazy val elems = elemInstances()
     def apply()(using Type[T]): FromExpr[T] = new FromExpr[T]:
       def unapply(x: Expr[T])(using quotes: Quotes): Option[T] = {
         import quotes.reflect.*
@@ -101,10 +102,10 @@ object FromExprFactory:
         args.map(vs => m.fromProduct(Tuple.fromArray(vs.toArray)))
       }
 
-  @publicInBinary private[quoted] def derivedSum[T: Mirror.SumOf](elemInstances: => List[FromExprFactory[Any]])
+  @publicInBinary private[quoted] def derivedSum[T: Mirror.SumOf](elemInstances: Function0[List[FromExprFactory[Any]]])
     : FromExprFactory[T] =
     new FromExprFactory[T]:
-      private lazy val elems = elemInstances
+      private lazy val elems = elemInstances()
       def apply()(using Type[T]): FromExpr[T] = new FromExpr[T]:
         def unapply(x: Expr[T])(using quotes: Quotes): Option[T] =
           import quotes.reflect.*

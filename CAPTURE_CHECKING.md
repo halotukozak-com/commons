@@ -24,13 +24,6 @@ them.
 
 ## Files without capture checking
 
-### Sources
-
-| File                            | Reason                                                                     |
-|---------------------------------|----------------------------------------------------------------------------|
-| `commons/FromExprFactory.scala` | [Pure `scala.quoted` traits](#pure-scalaquoted-traits)                      |
-| `commons/ToExprFactory.scala`   | [Pure `scala.quoted` traits](#pure-scalaquoted-traits)                      |
-
 ### Tests
 
 | File                                            | Reason                                                              |
@@ -39,23 +32,9 @@ them.
 
 ## Reasons
 
-### Pure `scala.quoted` traits
-
-The anonymous `FromExpr` / `ToExpr` instances built inside `FromExprFactory` and `ToExprFactory` close over the
-enclosing factory (`this`). The compiler treats `scala.quoted.FromExpr` and `ToExpr` as pure traits, so a value
-capturing `this` cannot be typed as one:
-
-```
-Found:    scala.quoted.FromExpr[T]^{this}
-Required: scala.quoted.FromExpr[T]
-Note that capability `this` cannot flow into capture set {}.
-```
-
-Fixing it means not capturing the factory in the returned instance, or a `scala.quoted` that is not pure.
-
 ### Compiler never finishes
 
 With capture checking on, compiling this file does not terminate (stopped after 4 minutes; the whole test module
 compiles in about a minute without it). A thread dump shows the compiler recursing in the capture checker's setup
 phase, `cc.Setup.toCapturing` → `mapFollowingAliases` → `mapArgs`, on the large types the `derives FromExprFactory`
-derivations produce. It also does not finish on the 3.11 nightly above.
+derivations produce. It also does not finish on `3.11.0-RC1-bin-20261202-f4a7917-NIGHTLY`.
