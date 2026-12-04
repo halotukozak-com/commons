@@ -2,6 +2,9 @@ package scala.quoted
 
 import language.experimental.captureChecking
 
+// separation checking is off here: `Array[T]` as a type argument of the parent `ToExpr[Array[T]]` carries an implicit
+// read-only capability that the anonymous class may not capture (see CAPTURE_CHECKING.md)
+
 import QuotedFactoryGivens.given
 import scala.annotation.{publicInBinary, tailrec}
 import scala.deriving.Mirror

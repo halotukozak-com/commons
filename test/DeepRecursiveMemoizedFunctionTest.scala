@@ -2,6 +2,7 @@ package halotukozak
 package commons
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 object DeepRecursiveMemoizedFunctionTest:
   def deepSum(n: Int): Int = deepRecursiveMemoized:

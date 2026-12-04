@@ -2,6 +2,9 @@ package halotukozak.mirrorDerivation.toExpr
 
 import language.experimental.captureChecking
 
+// separation checking is off here: `derives ToExprFactory` on a case class with an `Array` field hits the same
+// `Array` limitation as ToExprFactory.scala (see CAPTURE_CHECKING.md)
+
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
 import halotukozak.commons.maybeToExprFactory
