@@ -1,7 +1,6 @@
 package halotukozak.commons
 
-// capture checking is off here: under it a tuple type like `(Int, Int)` is inferred with a capture-set variable
-// (`(Int, Int)^'s1`), which the `containsOnly.Loop` match type cannot reduce (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
 
 class ToArrayOfTest extends munit.FunSuite:
 
@@ -189,7 +188,9 @@ class ToArrayOfTest extends munit.FunSuite:
 
   test("head *: tail roundtrip") {
     val tuple = (1, 2, 3)
-    val reconstructed = tuple.head *: tuple.tail
+    // a pattern, not `tuple.head`: under capture checking `Tuple.Head` does not reduce on `(Int, Int, Int)^'s1`
+    val head *: tail = tuple
+    val reconstructed = head *: tail
     val result = reconstructed.toArrayOf[Int]
     assertEquals(result.toList, List(1, 2, 3))
   }

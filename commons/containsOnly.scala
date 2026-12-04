@@ -17,7 +17,9 @@ object containsOnly extends containsOnlyLowPriority:
 
   def refl[Tup <: Tuple, T]: Tup containsOnly T = reusable
 
-  given [Tup <: Tuple, T] => (Loop[Tup, T] =:= true) => (Tup containsOnly T) = refl
+  given [T] => (EmptyTuple containsOnly T) = refl
+
+  given [H <: T, Tail <: Tuple: Of[T], T] => ((H *: Tail) containsOnly T) = refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
   given [Es <: Tuple, C] => (Tuple.Map[Es, [_] =>> C] containsOnly C) = refl
