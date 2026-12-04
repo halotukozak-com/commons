@@ -35,9 +35,7 @@ inline def withError[E1, E2, A](
 )(using
   outer: Raise[E2],
 ): A =
-  either[E1, A](block) match
-    case Right(value) => value
-    case Left(error) => outer.raise(transform(error))
+  block(using MappedRaise(outer, transform))
 
 /**
  * Runs `block` and handles all three outcomes: a thrown (non-fatal) exception, a raised error, or a result.

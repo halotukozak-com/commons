@@ -308,6 +308,16 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(result, Right(1))
   }
 
+  test("withError: transform runs at the raise site, inside the block's handlers") {
+    val result = either[Int, Int] {
+      withError[String, Int, Int](_.toInt) {
+        try raise("invalid")
+        catch case _: NumberFormatException => 42
+      }
+    }
+    assertEquals(result, Right(42))
+  }
+
   // --- fold ---
 
   test("fold: success") {

@@ -21,3 +21,6 @@ private[raise] final class BoundaryRaise[E, R](wrap: E -> R)(using Label[R]) ext
 
 private[raise] final class BoundarySingletonRaise[R](result: R)(using Label[R]) extends SingletonRaise[Any]:
   def raise(): Nothing = boundary.break(result)
+
+private[raise] final class MappedRaise[E1, E2](outer: Raise[E2], transform: E1 -> E2) extends Raise[E1]:
+  def raise(e: E1): Nothing = outer.raise(transform(e))
