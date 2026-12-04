@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 /** A value that may be absent: `A` or `null`. */
 type Maybe[+A] = A | Null
 

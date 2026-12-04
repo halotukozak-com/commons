@@ -1,5 +1,7 @@
 package halotukozak.mirrorDerivation.toExpr
 
+import language.experimental.captureChecking
+
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
 import halotukozak.commons.maybeToExprFactory

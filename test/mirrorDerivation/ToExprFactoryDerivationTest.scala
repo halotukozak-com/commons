@@ -1,5 +1,7 @@
 package halotukozak.mirrorDerivation.toExpr
 
+import language.experimental.captureChecking
+
 class ToExprFactoryDerivationTest extends munit.FunSuite:
 
   test("Mirror-based ToExprFactory derivation (scala/scala3#26541) round-trips all fixtures") {

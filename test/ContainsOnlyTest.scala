@@ -1,5 +1,8 @@
 package halotukozak.commons
 
+// capture checking is off here: under it a tuple type like `(Int, Int, Int)` is inferred with a capture-set variable
+// (`(Int, Int, Int)^'s1`), which the `containsOnly.Loop` match type cannot reduce (see CAPTURE_CHECKING.md)
+
 import halotukozak.commons.containsOnly.given
 
 class ContainsOnlyTest extends munit.FunSuite:

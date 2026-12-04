@@ -1,6 +1,8 @@
 package halotukozak
 package commons
 
+import language.experimental.captureChecking
+
 object DeepRecursiveMemoizedFunctionTest:
   def deepSum(n: Int): Int = deepRecursiveMemoized:
     if n == 0 then 0

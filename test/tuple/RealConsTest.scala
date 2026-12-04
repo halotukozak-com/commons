@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 class RealConsTest extends munit.FunSuite:
 
   test("prepends the value at runtime like *:") {

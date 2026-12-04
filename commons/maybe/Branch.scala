@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 import java.util.NoSuchElementException
 import scala.annotation.unchecked.uncheckedVariance
 import scala.util.{Failure, Success, Try}

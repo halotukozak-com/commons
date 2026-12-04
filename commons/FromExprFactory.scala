@@ -1,5 +1,8 @@
 package scala.quoted
 
+// capture checking is off here: the anonymous scala.quoted.FromExpr implementations capture `this`, but the compiler treats
+// FromExpr as a pure trait, so that capture cannot flow into the base type (see CAPTURE_CHECKING.md)
+
 import QuotedFactoryGivens.given
 import scala.annotation.{publicInBinary, tailrec}
 import scala.deriving.Mirror
