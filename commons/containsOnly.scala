@@ -17,9 +17,7 @@ object containsOnly extends containsOnlyLowPriority:
 
   def refl[Tup <: Tuple, T]: Tup containsOnly T = reusable
 
-  given [T] => (EmptyTuple containsOnly T) = refl
-
-  given [H <: T, Tail <: Tuple: Of[T], T] => ((H *: Tail) containsOnly T) = refl
+  given [Tup <: Tuple, T] => (Tup allConformTo T) => (Tup containsOnly T) = refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
   given [Es <: Tuple, C] => (Tuple.Map[Es, [_] =>> C] containsOnly C) = refl
@@ -58,3 +56,19 @@ sealed trait containsOnlyLowPriority:
   given [Tup <: Tuple: Of[T], This >: Tup <: Tuple, N <: Int, T] => (Tuple.Elem[This, N] <:< T) =
     <:<.refl.asInstanceOf[(Tuple.Elem[This, N] <:< T)]
   given Tuple containsOnly Any = containsOnly.refl
+
+/**
+ * Evidence that every element of a concrete tuple `Tup` conforms to `T`, found by induction over the tuple. It backs
+ * `containsOnly` for concrete tuples: under capture checking an inferred tuple type carries a capture-set variable
+ * (`(Int, Int)^'s1`), on which a match type such as `containsOnly.Loop` does not reduce, while these givens still
+ * unify. It is a separate type so that each step of the induction searches only its two givens, not every
+ * `containsOnly` given.
+ */
+infix sealed trait allConformTo[-Tup <: Tuple, +T]
+
+object allConformTo:
+  private val reusable = new allConformTo[Tuple, Nothing] {}
+
+  given [T] => (EmptyTuple allConformTo T) = reusable
+
+  given [H <: T, Tail <: Tuple, T] => (Tail allConformTo T) => ((H *: Tail) allConformTo T) = reusable

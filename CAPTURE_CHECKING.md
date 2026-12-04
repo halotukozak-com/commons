@@ -6,7 +6,8 @@ Capture checking is switched on per file, with
 import language.experimental.captureChecking
 ```
 
-right after the `package` clause, in sources and tests alike. There is no global `-language:experimental.captureChecking`
+right after the `package` clause, in sources and tests alike. scalafmt runs with the `scala3Future` dialect, which parses the capture checking syntax
+(`T^`, `A -> B`, a pure by-name `-> A`). There is no global `-language:experimental.captureChecking`
 flag: a file that cannot be checked yet stays out, with a comment at its top saying why, and is listed below.
 
 Checked with Scala 3.9.0. Every file not listed here has capture checking on.
@@ -16,9 +17,10 @@ that raise in its capture set, so it cannot leave the scope (`option`, `either`,
 checking runs after the typer, so munit's `compileErrors` cannot see this; `test/maybe/RaiseCaptureTest.scala`
 compiles snippets with the whole compiler instead.
 
-`Tup containsOnly T` is found by induction over the tuple (`EmptyTuple`, then `H *: Tail` with `H <: T`), not through
-the `containsOnly.Loop` match type: under capture checking an inferred tuple type carries a capture-set variable,
-`(Int, Int)^'s1`, and a match type does not reduce on it, while the inductive givens still unify. Standard match types
+For a concrete tuple, `Tup containsOnly T` is found by induction (`allConformTo`: `EmptyTuple`, then `H *: Tail` with
+`H <: T`), not through the `containsOnly.Loop` match type: under capture checking an inferred tuple type carries a
+capture-set variable, `(Int, Int)^'s1`, and a match type does not reduce on it, while the inductive givens still
+unify. Standard match types
 such as `Tuple.Head` have the same problem, so a capture-checked caller should prefer patterns (`val h *: t = tup`) to
 them.
 
