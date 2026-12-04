@@ -1,4 +1,7 @@
 package halotukozak.commons
+
+import language.experimental.captureChecking
+
 class IndicesTest extends munit.FunSuite:
 
   // --- runtime tests ---

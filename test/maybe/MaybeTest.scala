@@ -1,5 +1,8 @@
 package halotukozak.commons
 
+// capture checking is off here: `raise.BoundaryRaise` / `BoundarySingletonRaise` capture a `boundary.Label`, but `Raise` is
+// not a capability, so the captured label cannot flow into the context-function parameter (see CAPTURE_CHECKING.md)
+
 import halotukozak.commons.Branch.*
 
 import scala.util.Try

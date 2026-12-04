@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 import scala.collection.Factory
 import scala.compiletime.ops.boolean.||
 import scala.compiletime.ops.int.S

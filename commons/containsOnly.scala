@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
 
 infix sealed trait containsOnly[-Tup <: Tuple, +T]

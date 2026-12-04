@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 class OfRefinedTupleTest extends munit.FunSuite:
 
   test("builds a tuple with the right values and order") {

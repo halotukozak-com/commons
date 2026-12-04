@@ -1,6 +1,8 @@
 package scala
 package quoted
 
+import language.experimental.captureChecking
+
 import scala.annotation.unused
 
 // Mirrors the priority ordering scala/scala3#26541 gives its two bridging givens in

@@ -1,4 +1,7 @@
 package halotukozak.commons
+
+import language.experimental.captureChecking
+
 class ForeachTest extends munit.FunSuite:
 
   test("empty tuple does nothing") {

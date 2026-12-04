@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 import scala.collection.Factory
 import scala.util.control.TailCalls.{done, tailcall, TailRec}
 

@@ -1,6 +1,8 @@
 package halotukozak.commons
 package raise
 
+import language.experimental.captureChecking
+
 import scala.util.boundary
 import scala.util.control.NonFatal
 

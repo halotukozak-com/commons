@@ -1,5 +1,7 @@
 package halotukozak.commons
 
+import language.experimental.captureChecking
+
 import scala.quoted.*
 
 object OfRefinedTupleFixture:

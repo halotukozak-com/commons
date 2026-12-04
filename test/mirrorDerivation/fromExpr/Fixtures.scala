@@ -1,5 +1,8 @@
 package halotukozak.mirrorDerivation.fromExpr
 
+// capture checking is off here: with it on, the compiler never finishes this file; it spins in the capture checker's
+// setup phase on the types the `derives FromExprFactory` derivations produce (see CAPTURE_CHECKING.md)
+
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
 import halotukozak.commons.{maybeFromExprFactory, maybeToExprFactory}

@@ -1,6 +1,8 @@
 package halotukozak
 package commons
 
+import language.experimental.captureChecking
+
 import halotukozak.commons.Branch.*
 
 import scala.annotation.tailrec

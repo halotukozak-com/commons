@@ -1,6 +1,8 @@
 package halotukozak.commons
 package raise
 
+import language.experimental.captureChecking
+
 import scala.collection.IterableOps
 
 // bindAll: unwrap every element, raising on the first failed one. One extension per shape of collection; which kind
