@@ -2,6 +2,7 @@ package halotukozak.commons
 package raise
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import scala.util.boundary
 import scala.util.boundary.Label

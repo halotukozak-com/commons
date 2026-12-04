@@ -1,6 +1,7 @@
 package scala.quoted
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import QuotedFactoryGivens.given
 import scala.annotation.{publicInBinary, tailrec}

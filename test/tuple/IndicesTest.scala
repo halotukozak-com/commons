@@ -1,6 +1,7 @@
 package halotukozak.commons
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 class IndicesTest extends munit.FunSuite:
 

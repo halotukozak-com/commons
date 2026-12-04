@@ -6,11 +6,12 @@ Capture checking is switched on per file, with
 import language.experimental.captureChecking
 ```
 
-right after the `package` clause, in sources and tests alike. scalafmt runs with the `scala3Future` dialect, which parses the capture checking syntax
+right after the `package` clause, in sources and tests alike. Separation checking is switched on the same way, with
+`import language.experimental.separationChecking` next to it (Scala 3.9.0 needs both; 3.10 implies capture checking). scalafmt runs with the `scala3Future` dialect, which parses the capture checking syntax
 (`T^`, `A -> B`, a pure by-name `-> A`). There is no global `-language:experimental.captureChecking`
 flag: a file that cannot be checked yet stays out, with a comment at its top saying why, and is listed below.
 
-Checked with Scala 3.9.0. Every file not listed here has capture checking on.
+Checked with Scala 3.9.0. Every file not listed here has capture checking and separation checking on.
 
 `Raise` is a capability (`extends caps.Control`, like `boundary.Label`). A closure that uses a raise is typed with
 that raise in its capture set, so it cannot leave the scope (`option`, `either`, ...) that provides the raise. Capture
@@ -32,6 +33,14 @@ capture-checked caller should prefer patterns (`val h *: t = tup`) to them.
 | `test/tuple/ToArrayOfTest.scala`                | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
 | `test/tuple/ToTest.scala`                       | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
 | `test/mirrorDerivation/fromExpr/Fixtures.scala` | [Compiler never finishes](#compiler-never-finishes)                  |
+
+## Files with capture checking but without separation checking
+
+| File                                            | Reason                                                  |
+|-------------------------------------------------|---------------------------------------------------------|
+| `commons/ToExprFactory.scala`                   | [`Array` as a type argument](#array-as-a-type-argument) |
+| `test/mirrorDerivation/toExpr/Fixtures.scala`   | [`Array` as a type argument](#array-as-a-type-argument) |
+| `test/maybe/RaiseCaptureTest.scala`             | [Array literal to a Java API](#array-literal-to-a-java-api) |
 
 ## Reasons
 
@@ -61,3 +70,16 @@ With capture checking on, compiling this file does not terminate (stopped after 
 compiles in about a minute without it). A thread dump shows the compiler recursing in the capture checker's setup
 phase, `cc.Setup.toCapturing` → `mapFollowingAliases` → `mapArgs`, on the large types the `derives FromExprFactory`
 derivations produce. It also does not finish on `3.11.0-RC1-bin-20261202-f4a7917-NIGHTLY`.
+
+### `Array` as a type argument
+
+With separation checking on, `new ToExpr[Array[T]]: ...` in `arrayToExprFactory` fails with
+`Reference any.rd is not included in the allowed capture set 's1 of the enclosing anonymous class Object with
+scala.quoted.ToExpr[Array[T]^{any.rd}]`. `Array[T]` is mutable, so it gets a read-only capability, and the class that
+has it as a type argument of its parent may not capture it. Using `toList` instead of `toSeq` does not help. The same
+happens in the test fixture with `case class WithArray(a: Array[Int]) derives ToExprFactory`.
+
+### Array literal to a Java API
+
+`RaiseCaptureTest` passes `Array("-classpath", ...)` to `Driver.process`. The literal has the type
+`Array[String]^{any.rd}`, and the parameter wants `Array[String]^{}`.
