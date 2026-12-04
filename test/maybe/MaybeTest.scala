@@ -1,7 +1,6 @@
 package halotukozak.commons
 
-// capture checking is off here: `raise.BoundaryRaise` / `BoundarySingletonRaise` capture a `boundary.Label`, but `Raise` is
-// not a capability, so the captured label cannot flow into the context-function parameter (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
 
 import halotukozak.commons.Branch.*
 
@@ -307,6 +306,16 @@ class MaybeTest extends munit.FunSuite:
       withError[String, Int, Int](_.length)(1)
     }
     assertEquals(result, Right(1))
+  }
+
+  test("withError: transform runs at the raise site, inside the block's handlers") {
+    val result = either[Int, Int] {
+      withError[String, Int, Int](_.toInt) {
+        try raise("invalid")
+        catch case _: NumberFormatException => 42
+      }
+    }
+    assertEquals(result, Right(42))
   }
 
   // --- fold ---
