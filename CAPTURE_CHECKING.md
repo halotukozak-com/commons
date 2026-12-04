@@ -11,6 +11,11 @@ flag: a file that cannot be checked yet stays out, with a comment at its top say
 
 Checked with Scala 3.9.0. Every file not listed here has capture checking on.
 
+`Raise` is a capability (`extends caps.Control`, like `boundary.Label`). A closure that uses a raise is typed with
+that raise in its capture set, so it cannot leave the scope (`option`, `either`, ...) that provides the raise. Capture
+checking runs after the typer, so munit's `compileErrors` cannot see this; `test/maybe/RaiseCaptureTest.scala`
+compiles snippets with the whole compiler instead.
+
 ## Files without capture checking
 
 ### Sources
@@ -29,8 +34,6 @@ Checked with Scala 3.9.0. Every file not listed here has capture checking on.
 | `test/tuple/MetaContainsOnlyTest.scala`         | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
 | `test/tuple/ToArrayOfTest.scala`                | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
 | `test/tuple/ToTest.scala`                       | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
-| `test/maybe/BranchTest.scala`                   | [`Raise` scopes capture a `boundary.Label`](#raise-scopes-capture-a-boundarylabel) |
-| `test/maybe/MaybeTest.scala`                    | [`Raise` scopes capture a `boundary.Label`](#raise-scopes-capture-a-boundarylabel) |
 | `test/mirrorDerivation/fromExpr/Fixtures.scala` | [Compiler never finishes](#compiler-never-finishes)                  |
 
 ## Reasons
@@ -68,21 +71,6 @@ Note: a match type could not be fully reduced:
 This is a compiler limitation, and it affects any capture-checked caller of `containsOnly`, not only these tests.
 A dependency-free reproduction fails on 3.9.0 and 3.10.1. On `3.11.0-RC1-bin-20261202-f4a7917-NIGHTLY` tuples of
 primitives reduce, but tuples of class types (`(Fruit, Fruit) containsOnly Fruit`) still fail the same way.
-
-### `Raise` scopes capture a `boundary.Label`
-
-`option`, `either`, `maybe`, `recover` and the other raise scopes pass the block a `BoundaryRaise` /
-`BoundarySingletonRaise` that holds the scope's `boundary.Label`. `Raise` is not declared as a capability, so a raise
-capturing the label cannot be passed where a pure `Raise` is expected:
-
-```
-Found:    BoundarySingletonRaise[Option[Int]]{val x$2: (local : boundary.Label[Option[Int]])}^{local}
-Required: BoundarySingletonRaise[Option[Int]]
-Note that capability `local` cannot flow into capture set {}.
-```
-
-Capture-checked callers of the raise scopes hit this too. Making `Raise` a capability (`extends caps.SharedCapability`
-or similar) would be the way forward, and changes the public API.
 
 ### Compiler never finishes
 
