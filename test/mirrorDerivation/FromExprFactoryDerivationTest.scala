@@ -1,6 +1,7 @@
 package halotukozak.mirrorDerivation.fromExpr
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 class FromExprFactoryDerivationTest extends munit.FunSuite:
 
