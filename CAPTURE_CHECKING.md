@@ -17,12 +17,8 @@ that raise in its capture set, so it cannot leave the scope (`option`, `either`,
 checking runs after the typer, so munit's `compileErrors` cannot see this; `test/maybe/RaiseCaptureTest.scala`
 compiles snippets with the whole compiler instead.
 
-For a concrete tuple, `Tup containsOnly T` is found by induction (`allConformTo`: `EmptyTuple`, then `H *: Tail` with
-`H <: T`), not through the `containsOnly.Loop` match type: under capture checking an inferred tuple type carries a
-capture-set variable, `(Int, Int)^'s1`, and a match type does not reduce on it, while the inductive givens still
-unify. Standard match types
-such as `Tuple.Head` have the same problem, so a capture-checked caller should prefer patterns (`val h *: t = tup`) to
-them.
+Standard match types such as `Tuple.Head` do not reduce on a tuple type under capture checking either, so a
+capture-checked caller should prefer patterns (`val h *: t = tup`) to them.
 
 ## Files without capture checking
 
@@ -30,9 +26,34 @@ them.
 
 | File                                            | Reason                                                              |
 |-------------------------------------------------|---------------------------------------------------------------------|
+| `test/ContainsOnlyTest.scala`                   | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
+| `test/tuple/MapAsTest.scala`                    | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
+| `test/tuple/MetaContainsOnlyTest.scala`         | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
+| `test/tuple/ToArrayOfTest.scala`                | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
+| `test/tuple/ToTest.scala`                       | [`containsOnly.Loop` does not reduce](#containsonlyloop-does-not-reduce) |
 | `test/mirrorDerivation/fromExpr/Fixtures.scala` | [Compiler never finishes](#compiler-never-finishes)                  |
 
 ## Reasons
+
+### `containsOnly.Loop` does not reduce
+
+Under capture checking a tuple type is inferred with a capture-set variable, for example `(Int, Int, Int)^'s1`.
+The `containsOnly.Loop` match type cannot reduce on that selector, so the `Loop[Tup, T] =:= true` evidence behind
+`Tup containsOnly T` is not found:
+
+```
+Found:    containsOnly.Loop[(Int, Int, Int)^'s1, Int] =:= containsOnly.Loop[(Int, Int, Int)^'s1, Int]
+Required: containsOnly.Loop[(Int, Int, Int), Int] =:= (true : Boolean)
+Note: a match type could not be fully reduced:
+  trying to reduce  containsOnly.Loop[(Int, Int, Int)^'s1, Int]
+  failed since selector (Int, Int, Int)^'s1
+  does not match  case Int *: tail => containsOnly.Loop[tail, Int]
+  and cannot be shown to be disjoint from it either.
+```
+
+This is a compiler limitation, and it affects any capture-checked caller of `containsOnly`, not only these tests.
+A dependency-free reproduction fails on 3.9.0 and 3.10.1. On `3.11.0-RC1-bin-20261202-f4a7917-NIGHTLY` tuples of
+primitives reduce, but tuples of class types (`(Fruit, Fruit) containsOnly Fruit`) still fail the same way.
 
 ### Compiler never finishes
 
