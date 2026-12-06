@@ -6,7 +6,8 @@ Capture checking is switched on per file, with
 import language.experimental.captureChecking
 ```
 
-right after the `package` clause, in sources and tests alike. There is no global `-language:experimental.captureChecking`
+right after the `package` clause, in sources and tests alike. scalafmt runs with the `scala3Future` dialect, which parses the capture checking syntax
+(`T^`, `A -> B`, a pure by-name `-> A`). There is no global `-language:experimental.captureChecking`
 flag: a file that cannot be checked yet stays out, with a comment at its top saying why, and is listed below.
 
 Checked with Scala 3.9.0. Every file not listed here has capture checking on.
@@ -16,14 +17,10 @@ that raise in its capture set, so it cannot leave the scope (`option`, `either`,
 checking runs after the typer, so munit's `compileErrors` cannot see this; `test/maybe/RaiseCaptureTest.scala`
 compiles snippets with the whole compiler instead.
 
+Standard match types such as `Tuple.Head` do not reduce on a tuple type under capture checking either, so a
+capture-checked caller should prefer patterns (`val h *: t = tup`) to them.
+
 ## Files without capture checking
-
-### Sources
-
-| File                            | Reason                                                                     |
-|---------------------------------|----------------------------------------------------------------------------|
-| `commons/FromExprFactory.scala` | [Pure `scala.quoted` traits](#pure-scalaquoted-traits)                      |
-| `commons/ToExprFactory.scala`   | [Pure `scala.quoted` traits](#pure-scalaquoted-traits)                      |
 
 ### Tests
 
@@ -37,20 +34,6 @@ compiles snippets with the whole compiler instead.
 | `test/mirrorDerivation/fromExpr/Fixtures.scala` | [Compiler never finishes](#compiler-never-finishes)                  |
 
 ## Reasons
-
-### Pure `scala.quoted` traits
-
-The anonymous `FromExpr` / `ToExpr` instances built inside `FromExprFactory` and `ToExprFactory` close over the
-enclosing factory (`this`). The compiler treats `scala.quoted.FromExpr` and `ToExpr` as pure traits, so a value
-capturing `this` cannot be typed as one:
-
-```
-Found:    scala.quoted.FromExpr[T]^{this}
-Required: scala.quoted.FromExpr[T]
-Note that capability `this` cannot flow into capture set {}.
-```
-
-Fixing it means not capturing the factory in the returned instance, or a `scala.quoted` that is not pure.
 
 ### `containsOnly.Loop` does not reduce
 
@@ -77,4 +60,4 @@ primitives reduce, but tuples of class types (`(Fruit, Fruit) containsOnly Fruit
 With capture checking on, compiling this file does not terminate (stopped after 4 minutes; the whole test module
 compiles in about a minute without it). A thread dump shows the compiler recursing in the capture checker's setup
 phase, `cc.Setup.toCapturing` → `mapFollowingAliases` → `mapArgs`, on the large types the `derives FromExprFactory`
-derivations produce. It also does not finish on the 3.11 nightly above.
+derivations produce. It also does not finish on `3.11.0-RC1-bin-20261202-f4a7917-NIGHTLY`.

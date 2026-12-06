@@ -1,7 +1,6 @@
 package scala.quoted
 
-// capture checking is off here: the anonymous scala.quoted.ToExpr implementations capture `this`, but the compiler treats
-// ToExpr as a pure trait, so that capture cannot flow into the base type (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
 
 import QuotedFactoryGivens.given
 import scala.annotation.{publicInBinary, tailrec}
@@ -36,8 +35,9 @@ object ToExprFactory:
     case te: ToExprFactory[T] => te
     case given Mirror.Of[T] => derived[T]
 
-  @publicInBinary private[quoted] def derivedProduct[T: Mirror.ProductOf](elemInstances: => List[ToExprFactory[Any]])
-    : ToExprFactory[T] =
+  @publicInBinary private[quoted] def derivedProduct[T: Mirror.ProductOf](
+    elemInstances: -> List[ToExprFactory[Any]],
+  ): ToExprFactory[T] =
     new ToExprFactory[T]:
       private lazy val elems = elemInstances
       def apply()(using Type[T]): ToExpr[T] = new ToExpr[T]:
@@ -57,7 +57,7 @@ object ToExprFactory:
           val tupleExpr = Expr.ofTupleFromSeq(elemExprs)
           '{ $mirrorExpr.fromProduct($tupleExpr) }
 
-  @publicInBinary private[quoted] def derivedSum[T: Mirror.SumOf as m](elemInstances: => List[ToExprFactory[Any]])
+  @publicInBinary private[quoted] def derivedSum[T: Mirror.SumOf as m](elemInstances: -> List[ToExprFactory[Any]])
     : ToExprFactory[T] =
     new ToExprFactory[T]:
       private lazy val elems = elemInstances
