@@ -6,7 +6,7 @@ import language.experimental.separationChecking
 import scala.collection.Factory
 import scala.util.control.TailCalls.{done, tailcall, TailRec}
 
-trait TailRecTraversable[F[_]]:
+trait TailRecTraversable[F[_]] extends caps.Pure:
   def traverse[A, B](x: F[A])(f: A => TailRec[B]): TailRec[F[B]]
 
 object TailRecTraversable:

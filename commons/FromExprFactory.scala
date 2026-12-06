@@ -15,7 +15,7 @@ import scala.reflect.ClassTag
  *  `derives FromExprFactory` on a generic type does not require a manual
  *  `given [A: {Type, FromExpr}] => FromExpr[Box[A]]` for its type parameters.
  */
-trait FromExprFactory[T]:
+trait FromExprFactory[T] extends caps.Pure:
   def apply()(using Type[T]): FromExpr[T]
 
 object FromExprFactory:

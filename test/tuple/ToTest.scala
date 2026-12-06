@@ -1,7 +1,7 @@
 package halotukozak.commons
 
-// capture checking is off here: under it a tuple type like `(Int, Int)` is inferred with a capture-set variable
-// (`(Int, Int)^'s1`), which the `containsOnly.Loop` match type cannot reduce (see CAPTURE_CHECKING.md)
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 class ToTest extends munit.FunSuite:
 

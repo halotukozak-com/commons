@@ -3,9 +3,7 @@
 package halotukozak.commons
 
 import language.experimental.captureChecking
-
-// separation checking is off here: a fresh `Array` literal cannot be passed to the Java-style `Driver.process`
-// (see CAPTURE_CHECKING.md)
+import language.experimental.separationChecking
 
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.reporting.{Diagnostic, StoreReporter}
@@ -31,7 +29,8 @@ class RaiseCaptureTest extends munit.FunSuite:
          |""".stripMargin,
     )
     val classpath = sys.props.getOrElse("java.class.path", "").nn
-    new Driver().process(Array("-classpath", classpath, "-d", out.toString, src.toString), reporter, null): Unit
+    new Driver()
+      .process(caps.freeze(Array("-classpath", classpath, "-d", out.toString, src.toString)), reporter, null): Unit
     reporter.errors
 
   test("a raise used inside its scope compiles"):

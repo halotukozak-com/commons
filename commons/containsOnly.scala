@@ -5,7 +5,7 @@ import language.experimental.separationChecking
 
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
 
-infix sealed trait containsOnly[-Tup <: Tuple, +T]
+infix sealed trait containsOnly[-Tup <: Tuple, +T] extends caps.Pure
 
 object containsOnly extends containsOnlyLowPriority:
 
