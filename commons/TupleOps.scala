@@ -1,6 +1,7 @@
 package halotukozak.commons
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 import scala.collection.Factory
 import scala.compiletime.ops.boolean.||

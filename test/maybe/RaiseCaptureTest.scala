@@ -4,6 +4,9 @@ package halotukozak.commons
 
 import language.experimental.captureChecking
 
+// separation checking is off here: a fresh `Array` literal cannot be passed to the Java-style `Driver.process`
+// (see CAPTURE_CHECKING.md)
+
 import dotty.tools.dotc.Driver
 import dotty.tools.dotc.reporting.{Diagnostic, StoreReporter}
 

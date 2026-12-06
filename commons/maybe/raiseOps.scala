@@ -2,6 +2,7 @@ package halotukozak.commons
 package raise
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 inline def raise()(using scope: SingletonRaise[Nothing]): Nothing = scope.raise()
 inline def raise[L: Raise as scope](inline value: L): Nothing = scope.raise(value)

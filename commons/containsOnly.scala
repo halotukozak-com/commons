@@ -1,6 +1,7 @@
 package halotukozak.commons
 
 import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
 
