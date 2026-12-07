@@ -12,13 +12,13 @@ Cross-built for the JVM, Scala.js, and Scala Native. Published to Maven Central 
 scala-cli:
 
 ```scala
-//> using dep com.halotukozak::commons::0.4.0
+//> using dep com.halotukozak::commons::0.4.1
 ```
 
 sbt:
 
 ```scala
-libraryDependencies += "com.halotukozak" %% "commons" % "0.4.0"
+libraryDependencies += "com.halotukozak" %% "commons" % "0.4.1"
 ```
 
 ## What's inside
