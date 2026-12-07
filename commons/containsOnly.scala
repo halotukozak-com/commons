@@ -10,8 +10,12 @@ infix sealed trait containsOnly[-Tup <: Tuple, +T] extends caps.Pure
 object containsOnly extends containsOnlyLowPriority:
 
   private val reusable = new containsOnly[Tuple, Nothing] {}
-
   def refl[Tup <: Tuple, T]: Tup containsOnly T = reusable
+
+  // `given_containsOnly_Tup_T` was the given that went through `Loop`. It is kept so that code compiled against 0.4.0
+  // still links; it is not a given any more and nothing calls it.
+  private[containsOnly] def given_containsOnly_Tup_T(using =:=[?, ?]): containsOnly[?, ?] =
+    refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
   given [Es <: Tuple, C] => (Tuple.Map[Es, [_] =>> C] containsOnly C) = refl
