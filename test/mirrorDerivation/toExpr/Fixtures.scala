@@ -77,6 +77,7 @@ object Macro:
   inline def liftWithMap: WithMap = ${ Macro.liftWithMapImpl }
   inline def liftWithSet: WithSet = ${ Macro.liftWithSetImpl }
   // TODO: re-enable once the printer handles capture annotations: `Expr(...).show` on a tree with `Array[Int]^{}`
+  // https://github.com/halotukozak-com/commons/issues/115
   // throws a MatchError on `@retains[Nothing]` in the compiler
   // inline def showWithArrayTree: String = ${ Macro.showWithArrayTreeImpl }
   inline def liftWithTuple: WithTuple = ${ Macro.liftWithTupleImpl }

@@ -21,6 +21,7 @@ class ToExprFactoryDerivationTest extends munit.FunSuite:
     assert(Macro.liftWithMap == WithMap(Map("a" -> 1, "b" -> 2)), Macro.liftWithMap)
     assert(Macro.liftWithSet == WithSet(Set(1L, 2L)), Macro.liftWithSet)
     // TODO: re-enable together with `showWithArrayTree` in the fixtures
+    // https://github.com/halotukozak-com/commons/issues/115
     // assert(Macro.showWithArrayTree.contains("Array"), Macro.showWithArrayTree)
     assert(Macro.liftWithTuple == WithTuple((1, List("a", "b"))), Macro.liftWithTuple)
     assert(Macro.showTupleConsTree.contains("2.5"), Macro.showTupleConsTree)

@@ -37,6 +37,7 @@ class FromExprFactoryDerivationTest extends munit.FunSuite:
     assert(Macro.wrongSumVariantIsNone, "wrongSumVariantIsNone")
     assert(Macro.wrongArityIsNone, "wrongArityIsNone")
     // TODO: re-enable together with `Big25` in the fixtures
+    // https://github.com/halotukozak-com/commons/issues/114
     // assert(Macro.roundTripBig25IsNone, "roundTripBig25IsNone")
     assert(Macro.wrongMirrorIsNone, "wrongMirrorIsNone")
     assert(Macro.matchTuple2, "matchTuple2")

@@ -91,6 +91,7 @@ enum Arith derives ToExprFactory, FromExprFactory:
 
 // TODO: re-enable once the compiler fix for `derives` on a case class with more than 22 fields under capture checking
 // is released (the Mirror is `Big25^{}` instead of `Big25`)
+// https://github.com/halotukozak-com/commons/issues/114
 // Arity > 22 (known limitation, not a crash)
 // case class Big25(
 //   f1: Int,
@@ -167,6 +168,7 @@ object Macro:
   // Wrong arity
   inline def wrongArityIsNone: Boolean = ${ Macro.wrongArityIsNoneImpl }
   // TODO: re-enable together with `Big25`
+  // https://github.com/halotukozak-com/commons/issues/114
   // Arity > 22, documented limitation
   // inline def roundTripBig25IsNone: Boolean = ${ Macro.roundTripBig25IsNoneImpl }
   // Wrong mirror, same arity/field type
@@ -259,6 +261,7 @@ object Macro:
     checkNone(Expr(Point(1, 2)).asInstanceOf[Expr[Mixed]])
 
   // TODO: re-enable together with `Big25`
+  // https://github.com/halotukozak-com/commons/issues/114
   // def roundTripBig25IsNoneImpl(using Quotes): Expr[Boolean] =
   //   val original = Big25(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)
   //   checkNone(Expr(original))
