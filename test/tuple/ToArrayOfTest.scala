@@ -1,7 +1,7 @@
 package halotukozak.commons
 
-// import language.experimental.captureChecking
-// import language.experimental.separationChecking
+import language.experimental.captureChecking
+import language.experimental.separationChecking
 
 class ToArrayOfTest extends munit.FunSuite:
 
@@ -189,7 +189,8 @@ class ToArrayOfTest extends munit.FunSuite:
 
   test("head *: tail roundtrip") {
     val tuple = (1, 2, 3)
-    val reconstructed = tuple.head *: tuple.tail
+    val head *: tail = tuple
+    val reconstructed = head *: tail
     val result = reconstructed.toArrayOf[Int]
     assertEquals(result.toList, List(1, 2, 3))
   }

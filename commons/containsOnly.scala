@@ -1,12 +1,7 @@
-package halotukozak
-package commons
+package halotukozak.commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
-import scala.quoted.Type
-import scala.quoted.Quotes
-import scala.quoted.Expr
-import scala.annotation.tailrec
 
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
 
