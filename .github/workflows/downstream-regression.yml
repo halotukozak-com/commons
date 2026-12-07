@@ -101,6 +101,10 @@ jobs:
         run: |
           sed -i -E "s#(com\.halotukozak::made::)[0-9A-Za-z.+-]+#\1${REGRESSION_VERSION}#" build.mill
           sed -i -E "s#(com\.halotukozak::mcodec::)[0-9A-Za-z.+-]+#\1${REGRESSION_VERSION}#" build.mill
+          # alpaca also depends on the released regex, which depends on a released commons. Coursier keeps the
+          # highest version of commons, and a released 0.x is higher than 0.0.0-regression, so the build under test
+          # would be replaced. Force it.
+          sed -i "/com\.halotukozak::mcodec::/a\      mvn\"com.halotukozak::commons::${REGRESSION_VERSION}\".forceVersion()," build.mill
       - name: Compile alpaca
         # commons/made/mcodec are only published locally for the jvm platform above (see the
         # publish-local steps), so `__.test` (all platforms) fails resolving made/mcodec's js
