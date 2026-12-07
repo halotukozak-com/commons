@@ -47,7 +47,7 @@ case class WithMaybe(m: String | Null) derives ToExprFactory, FromExprFactory
 case class WithEither(e: Either[Int, String]) derives ToExprFactory, FromExprFactory
 case class WithMap(m: Map[String, Int]) derives ToExprFactory, FromExprFactory
 case class WithSet(s: Set[Long]) derives ToExprFactory, FromExprFactory
-case class WithArray(a: Array[Int]) derives ToExprFactory, FromExprFactory
+case class WithArray(a: Array[Int]^{}) derives ToExprFactory, FromExprFactory
 case class WithTuple(a: (Int, List[String])) derives ToExprFactory, FromExprFactory
 
 // Sum: sealed trait + cases, auto-derived
@@ -285,7 +285,7 @@ object Macro:
   def roundTripsContainersImpl(using Quotes): Expr[Boolean] =
     def roundTrip[T: {Type, ToExpr, FromExpr as fe}](original: T): Boolean =
       fe.unapply(Expr(original)) == Some(original)
-    val arrayBack = summon[FromExpr[WithArray]].unapply(Expr(WithArray(Array(1, 2, 3))))
+    val arrayBack = summon[FromExpr[WithArray]].unapply(Expr(WithArray(caps.freeze(Array(1, 2, 3)))))
     Expr(
       roundTrip(Tagged(List(1, 2, 3))) && roundTrip(WithOpt(Some("hi"))) && roundTrip(WithOpt(None)) &&
         roundTrip(WithMaybe("hi")) && roundTrip(WithMaybe(null)) &&
