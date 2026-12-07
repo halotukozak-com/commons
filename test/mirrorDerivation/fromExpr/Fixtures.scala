@@ -89,35 +89,37 @@ enum Arith derives ToExprFactory, FromExprFactory:
   case Add(l: Arith, r: Arith)
   case Neg(e: Arith)
 
+// TODO: re-enable once the compiler fix for `derives` on a case class with more than 22 fields under capture checking
+// is released (the Mirror is `Big25^{}` instead of `Big25`)
 // Arity > 22 (known limitation, not a crash)
-case class Big25(
-  f1: Int,
-  f2: Int,
-  f3: Int,
-  f4: Int,
-  f5: Int,
-  f6: Int,
-  f7: Int,
-  f8: Int,
-  f9: Int,
-  f10: Int,
-  f11: Int,
-  f12: Int,
-  f13: Int,
-  f14: Int,
-  f15: Int,
-  f16: Int,
-  f17: Int,
-  f18: Int,
-  f19: Int,
-  f20: Int,
-  f21: Int,
-  f22: Int,
-  f23: Int,
-  f24: Int,
-  f25: Int,
-) derives ToExprFactory,
-    FromExprFactory
+// case class Big25(
+//   f1: Int,
+//   f2: Int,
+//   f3: Int,
+//   f4: Int,
+//   f5: Int,
+//   f6: Int,
+//   f7: Int,
+//   f8: Int,
+//   f9: Int,
+//   f10: Int,
+//   f11: Int,
+//   f12: Int,
+//   f13: Int,
+//   f14: Int,
+//   f15: Int,
+//   f16: Int,
+//   f17: Int,
+//   f18: Int,
+//   f19: Int,
+//   f20: Int,
+//   f21: Int,
+//   f22: Int,
+//   f23: Int,
+//   f24: Int,
+//   f25: Int,
+// ) derives ToExprFactory,
+//     FromExprFactory
 
 object Macro:
   // Constructor-call recognition: `apply` and `new`
@@ -164,8 +166,9 @@ object Macro:
   inline def wrongSumVariantIsNone: Boolean = ${ Macro.wrongSumVariantIsNoneImpl }
   // Wrong arity
   inline def wrongArityIsNone: Boolean = ${ Macro.wrongArityIsNoneImpl }
+  // TODO: re-enable together with `Big25`
   // Arity > 22, documented limitation
-  inline def roundTripBig25IsNone: Boolean = ${ Macro.roundTripBig25IsNoneImpl }
+  // inline def roundTripBig25IsNone: Boolean = ${ Macro.roundTripBig25IsNoneImpl }
   // Wrong mirror, same arity/field type
   inline def wrongMirrorIsNone: Boolean = ${ Macro.wrongMirrorIsNoneImpl }
 
@@ -255,9 +258,10 @@ object Macro:
   def wrongArityIsNoneImpl(using Quotes): Expr[Boolean] =
     checkNone(Expr(Point(1, 2)).asInstanceOf[Expr[Mixed]])
 
-  def roundTripBig25IsNoneImpl(using Quotes): Expr[Boolean] =
-    val original = Big25(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)
-    checkNone(Expr(original))
+  // TODO: re-enable together with `Big25`
+  // def roundTripBig25IsNoneImpl(using Quotes): Expr[Boolean] =
+  //   val original = Big25(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)
+  //   checkNone(Expr(original))
 
   def wrongMirrorIsNoneImpl(using Quotes): Expr[Boolean] =
     val e: Expr[Meters] = Expr(Meters(5))
