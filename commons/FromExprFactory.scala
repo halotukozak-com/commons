@@ -15,7 +15,7 @@ import scala.reflect.ClassTag
  *  `derives FromExprFactory` on a generic type does not require a manual
  *  `given [A: {Type, FromExpr}] => FromExpr[Box[A]]` for its type parameters.
  */
-trait FromExprFactory[T]:
+trait FromExprFactory[T] extends caps.Pure:
   def apply()(using Type[T]): FromExpr[T]
 
 object FromExprFactory:
@@ -130,13 +130,15 @@ object FromExprFactory:
   // Each decomposes its own `Type[Xxx[T]]` via a quote type pattern to recover `Type[T]`; the
   // cast is safe since the pattern only ever matches with `t =:= T`.
 
-  given arrayFromExprFactory: [T: {FromExprFactory, ClassTag as ct}] => FromExprFactory[Array[T]]:
-    def apply()(using Type[Array[T]]): FromExpr[Array[T]] = new FromExpr[Array[T]]:
-      def unapply(x: Expr[Array[T]])(using Quotes): Option[Array[T]] = summon[Type[Array[T]]] match
+  given arrayFromExprFactory: [T: {FromExprFactory, ClassTag as ct}] => FromExprFactory[Array[T]^{}]:
+    def apply()(using Type[Array[T]^{}]): FromExpr[Array[T]^{}] = new FromExpr[Array[T]^{}]:
+      def unapply(x: Expr[Array[T]^{}])(using Quotes): Option[Array[T]^{}] = summon[Type[Array[T]]] match
         case '[Array[t]] =>
           given Type[T] = Type.of[t].asInstanceOf[Type[T]]
-          val result: Option[Array[T]] = x match
-            case '{ Array[T](${ Varargs(Exprs(elems)) }*)(using ${ _ }) } => Some(elems.toArray(using ct))
+          val result: Option[Array[T]^{}] = x match
+            case '{ Array[T](${ Varargs(Exprs(elems)) }*)(using $_) } =>
+              val array = caps.freeze(elems.toArray(using ct))
+              Some(array)
             case _ => None
           result
 

@@ -1,9 +1,7 @@
 package scala.quoted
 
 import language.experimental.captureChecking
-
-// separation checking is off here: `Array[T]` as a type argument of the parent `ToExpr[Array[T]]` carries an implicit
-// read-only capability that the anonymous class may not capture (see CAPTURE_CHECKING.md)
+import language.experimental.separationChecking
 
 import QuotedFactoryGivens.given
 import scala.annotation.{publicInBinary, tailrec}
@@ -17,7 +15,7 @@ import scala.reflect.ClassTag
  *  `derives ToExprFactory` on a generic type does not require a manual
  *  `given [A: {Type, ToExpr}] => ToExpr[Box[A]]` for its type parameters.
  */
-trait ToExprFactory[T]:
+trait ToExprFactory[T] extends caps.Pure:
   def apply()(using Type[T]): ToExpr[T]
 
 object ToExprFactory:
@@ -94,8 +92,8 @@ object ToExprFactory:
         case '[ClassTag[t]] =>
           '{ ClassTag[t](${ Expr(ct.runtimeClass.asInstanceOf[Class[t]]) }) }.asInstanceOf[Expr[ClassTag[T]]]
 
-  given arrayToExprFactory: [T: {ToExprFactory, ClassTag as ct}] => ToExprFactory[Array[T]]:
-    def apply()(using Type[Array[T]]): ToExpr[Array[T]] = new ToExpr[Array[T]]:
+  given arrayToExprFactory: [T: {ToExprFactory, ClassTag as ct}] => ToExprFactory[Array[T]^{}]:
+    def apply()(using Type[Array[T]^{}]): ToExpr[Array[T]^{}] = new ToExpr[Array[T]^{}]:
       def apply(arr: Array[T])(using Quotes): Expr[Array[T]] = summon[Type[Array[T]]] match
         case '[Array[t]] =>
           given Type[T] = Type.of[t].asInstanceOf[Type[T]]

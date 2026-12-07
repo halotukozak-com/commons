@@ -14,14 +14,14 @@ import scala.collection.IterableOps
 
 extension [V, F[_]: Branch as branch, CC[_], C](items: IterableOps[F[V], CC, C])
   /** Returns the values of all `items`, or raises on the first failed one. */
-  inline def bindAll(using Raise[branch.Error]): CC[V] =
+  def bindAll(using Raise[branch.Error]): CC[V] =
     items.iterableFactory.from(items.iterator.map(_.!!).toVector)
 
 extension [V, F[_]: Branch as branch, K](map: Map[K, F[V]])
   /** Returns the map of the values, or raises on the first failed one. */
-  inline def bindAll(using Raise[branch.Error]): Map[K, V] =
+  def bindAll(using Raise[branch.Error]): Map[K, V] =
     map.iterator.map((key, value) => (key, value.!!)).toMap
 
 extension [V, F[_]: Branch as branch](items: Iterator[F[V]])
   /** Like the collection `bindAll`: every element is checked right away, and the result iterates the checked values. */
-  inline def bindAll(using Raise[branch.Error]): Iterator[V] = items.map(_.!!).toVector.iterator
+  def bindAll(using Raise[branch.Error]): Iterator[V] = items.map(_.!!).toVector.iterator

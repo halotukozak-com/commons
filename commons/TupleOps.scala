@@ -19,7 +19,7 @@ extension (tup: Tuple) {
     : Tuple.Map[tup.type, [X] =>> F[X & T]] =
     tup.map[[X] =>> F[X & T]]([t] => (t: t) => f(t.asInstanceOf[t & T]))
 
-  def toArrayOf[T](using tup.type containsOnly T)(using ClassTag[T]): Array[T] = tup match
+  def toArrayOf[T](using tup.type containsOnly T)(using ClassTag[T]): Array[T]^ = tup match
     case EmptyTuple => Array.empty[T]
     case self: Product =>
       val arr = new Array[T](self.productArity)
@@ -28,6 +28,7 @@ extension (tup: Tuple) {
         arr(i) = self.productElement(i).asInstanceOf[T]
         i += 1
       arr
+
   def to[T](using tup.type containsOnly T)[C](factory: Factory[T, C]): C =
     factory.fromSpecific(tup.productIterator.asInstanceOf[Iterator[T]])
 }

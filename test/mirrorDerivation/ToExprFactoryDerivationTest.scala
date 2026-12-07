@@ -20,7 +20,8 @@ class ToExprFactoryDerivationTest extends munit.FunSuite:
     assert(Macro.liftWithEither == WithEither(Left(5)), Macro.liftWithEither)
     assert(Macro.liftWithMap == WithMap(Map("a" -> 1, "b" -> 2)), Macro.liftWithMap)
     assert(Macro.liftWithSet == WithSet(Set(1L, 2L)), Macro.liftWithSet)
-    assert(Macro.showWithArrayTree.contains("Array"), Macro.showWithArrayTree)
+    // TODO: re-enable together with `showWithArrayTree` in the fixtures
+    // assert(Macro.showWithArrayTree.contains("Array"), Macro.showWithArrayTree)
     assert(Macro.liftWithTuple == WithTuple((1, List("a", "b"))), Macro.liftWithTuple)
     assert(Macro.showTupleConsTree.contains("2.5"), Macro.showTupleConsTree)
     assert(Macro.liftCircle == Shape.Circle(1.0), Macro.liftCircle)
