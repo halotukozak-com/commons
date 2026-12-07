@@ -12,14 +12,8 @@ object containsOnly extends containsOnlyLowPriority:
   private val reusable = new containsOnly[Tuple, Nothing] {}
   def refl[Tup <: Tuple, T]: Tup containsOnly T = reusable
 
-  // `Loop` and `given_containsOnly_Tup_T` belong to the given that used to find the evidence through `Loop`. Both are
-  // kept so that code and TASTy compiled against 0.4.0 still link; nothing uses them any more.
-  @deprecated("Kept for compatibility with 0.4.0; the evidence is found by induction now", "0.4.1")
-  type Loop[Tup <: Tuple, T] <: Boolean = Tup match
-    case EmptyTuple => true
-    case T *: tail => Loop[tail, T]
-    case _ => false
-
+  // `given_containsOnly_Tup_T` was the given that went through the `Loop` match type. It is kept so that code compiled
+  // against 0.4.0 still links; nothing uses it any more.
   @deprecated("Kept for binary compatibility with 0.4.0; the evidence is found by induction now", "0.4.1")
   private[commons] def given_containsOnly_Tup_T[Tup <: Tuple, T](using =:=[Any, Any]): containsOnly[Tup, T] =
     refl
