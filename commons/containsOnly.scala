@@ -15,7 +15,7 @@ object containsOnly extends containsOnlyLowPriority:
   // `given_containsOnly_Tup_T` was the given that went through the `Loop` match type. It is kept so that code compiled
   // against 0.4.0 still links; nothing uses it any more.
   @deprecated("Kept for binary compatibility with 0.4.0; the evidence is found by induction now", "0.4.1")
-  private[commons] def given_containsOnly_Tup_T[Tup <: Tuple, T](using =:=[Any, Any]): containsOnly[Tup, T] =
+  def given_containsOnly_Tup_T[Tup <: Tuple, T](using =:=[Any, Any]): containsOnly[Tup, T] =
     refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
