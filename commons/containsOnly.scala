@@ -14,7 +14,7 @@ object containsOnly extends containsOnlyLowPriority:
 
   // `given_containsOnly_Tup_T` was the given that went through `Loop`. It is kept so that code compiled against 0.4.0
   // still links; it is not a given any more and nothing calls it.
-  private[containsOnly] def given_containsOnly_Tup_T(using =:=[?, ?]): containsOnly[?, ?] =
+  private[containsOnly] def given_containsOnly_Tup_T[Tup <: Tuple, T](using =:=[Any, Any]): containsOnly[Tup, T] =
     refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
