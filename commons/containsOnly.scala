@@ -3,6 +3,8 @@ package halotukozak.commons
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import scala.annotation.publicInBinary
+
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
 
 infix sealed trait containsOnly[-Tup <: Tuple, +T] extends caps.Pure
@@ -15,7 +17,8 @@ object containsOnly extends containsOnlyLowPriority:
   // `given_containsOnly_Tup_T` was the given that went through the `Loop` match type. It is kept so that code compiled
   // against 0.4.0 still links; nothing uses it any more.
   @deprecated("Kept for binary compatibility with 0.4.0; the evidence is found by induction now", "0.4.1")
-  def given_containsOnly_Tup_T[Tup <: Tuple, T](using =:=[Any, Any]): containsOnly[Tup, T] =
+  @publicInBinary private[commons] def given_containsOnly_Tup_T[Tup <: Tuple, T](using =:=[Any, Any])
+    : containsOnly[Tup, T] =
     refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
