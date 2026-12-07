@@ -1,7 +1,12 @@
-package halotukozak.commons
+package halotukozak
+package commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
+import scala.quoted.Type
+import scala.quoted.Quotes
+import scala.quoted.Expr
+import scala.annotation.tailrec
 
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
 
@@ -9,16 +14,9 @@ infix sealed trait containsOnly[-Tup <: Tuple, +T] extends caps.Pure
 
 object containsOnly extends containsOnlyLowPriority:
 
-  type Loop[Tup <: Tuple, T] <: Boolean = Tup match
-    case EmptyTuple => true
-    case T *: tail => Loop[tail, T]
-    case _ => false
-
   private val reusable = new containsOnly[Tuple, Nothing] {}
 
   def refl[Tup <: Tuple, T]: Tup containsOnly T = reusable
-
-  given [Tup <: Tuple, T] => (Loop[Tup, T] =:= true) => (Tup containsOnly T) = refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
   given [Es <: Tuple, C] => (Tuple.Map[Es, [_] =>> C] containsOnly C) = refl
@@ -52,6 +50,15 @@ object containsOnly extends containsOnlyLowPriority:
 
   given [Tup <: Tuple: Of[T], This >: Tup <: Tuple, T] => (Tuple.Union[This] <:< T) =
     <:<.refl.asInstanceOf[(Tuple.Union[This] <:< T)]
+
+  infix opaque type allConformTo[Tup <: Tuple, T] = true // must not have variance
+
+  object allConformTo:
+    given [T] => allConformTo[EmptyTuple, T] = true
+    given [H <: T, Tail <: Tuple, T] => (Tail allConformTo T) => allConformTo[H *: Tail, T] = true
+
+  given [T] => (EmptyTuple containsOnly T) = refl
+  given [H <: T, Tail <: Tuple, T] => (Tail allConformTo T) => ((H *: Tail) containsOnly T) = refl
 
 sealed trait containsOnlyLowPriority:
   given [Tup <: Tuple: Of[T], This >: Tup <: Tuple, N <: Int, T] => (Tuple.Elem[This, N] <:< T) =

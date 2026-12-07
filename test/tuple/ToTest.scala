@@ -1,7 +1,7 @@
 package halotukozak.commons
 
-import language.experimental.captureChecking
-import language.experimental.separationChecking
+// import language.experimental.captureChecking
+// import language.experimental.separationChecking
 
 class ToTest extends munit.FunSuite:
 

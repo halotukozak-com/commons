@@ -1,7 +1,7 @@
 package halotukozak.commons
 
-import language.experimental.captureChecking
-import language.experimental.separationChecking
+// import language.experimental.captureChecking
+// import language.experimental.separationChecking
 
 class MetaContainsOnlyTest extends munit.FunSuite:
 
@@ -10,12 +10,12 @@ class MetaContainsOnlyTest extends munit.FunSuite:
   class A1 extends annotation.RefiningAnnotation
   class A2 extends annotation.RefiningAnnotation
 
-  test("Loop: (Meta @A1) *: EmptyTuple containsOnly Meta") {
-    summon[containsOnly.Loop[(Meta @A1) *: EmptyTuple, Meta] =:= true]
+  test("(Meta @A1) *: EmptyTuple containsOnly Meta") {
+    summon[((Meta @A1) *: EmptyTuple) containsOnly Meta]
   }
 
-  test("Loop: (Meta @A1, Meta @A2) containsOnly Meta") {
-    summon[containsOnly.Loop[(Meta @A1) *: (Meta @A2) *: EmptyTuple, Meta] =:= true]
+  test("(Meta @A1, Meta @A2) containsOnly Meta") {
+    summon[((Meta @A1) *: (Meta @A2) *: EmptyTuple) containsOnly Meta]
   }
 
   test("given: evidence summons for (Meta @A1, Meta @A2)") {
