@@ -132,8 +132,8 @@ object FromExprFactory:
 
   given arrayFromExprFactory: [T: {FromExprFactory, ClassTag as ct}] => FromExprFactory[Array[T]^{}]:
     def apply()(using Type[Array[T]^{}]): FromExpr[Array[T]^{}] = new FromExpr[Array[T]^{}]:
-      def unapply(x: Expr[Array[T]^{}])(using Quotes): Option[Array[T]^{}] = summon[Type[Array[T]]] match
-        case '[Array[t]] =>
+      def unapply(x: Expr[Array[T]^{}])(using Quotes): Option[Array[T]^{}] = arrayElementType(summon[Type[Array[T]^{}]]) match
+        case '[t] =>
           given Type[T] = Type.of[t].asInstanceOf[Type[T]]
           val result: Option[Array[T]^{}] = x match
             case '{ Array[T](${ Varargs(Exprs(elems)) }*)(using $_) } =>

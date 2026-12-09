@@ -94,11 +94,12 @@ object ToExprFactory:
 
   given arrayToExprFactory: [T: {ToExprFactory, ClassTag as ct}] => ToExprFactory[Array[T]^{}]:
     def apply()(using Type[Array[T]^{}]): ToExpr[Array[T]^{}] = new ToExpr[Array[T]^{}]:
-      def apply(arr: Array[T])(using Quotes): Expr[Array[T]] = summon[Type[Array[T]]] match
-        case '[Array[t]] =>
+      def apply(arr: Array[T]^{})(using Quotes): Expr[Array[T]^{}] = arrayElementType(summon[Type[Array[T]^{}]]) match
+        case '[t] =>
           given Type[T] = Type.of[t].asInstanceOf[Type[T]]
           val elemExprs = Expr.ofSeq(arr.toSeq.map(Expr(_)))
-          '{ Array[T]($elemExprs*)(using ${ Expr(ct) }) }
+          // a freshly built array that is only ever handed on as an expression: nothing else holds it
+          '{ Array[T]($elemExprs*)(using ${ Expr(ct) }) }.asInstanceOf[Expr[Array[T]^{}]]
 
   given seqToExprFactory: [T: ToExprFactory] => ToExprFactory[Seq[T]]:
     def apply()(using Type[Seq[T]]): ToExpr[Seq[T]] = new ToExpr[Seq[T]]:
