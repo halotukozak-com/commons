@@ -94,12 +94,20 @@ object ToExprFactory:
 
   given arrayToExprFactory: [T: {ToExprFactory, ClassTag as ct}] => ToExprFactory[Array[T]^{}]:
     def apply()(using Type[Array[T]^{}]): ToExpr[Array[T]^{}] = new ToExpr[Array[T]^{}]:
-      def apply(arr: Array[T]^{})(using Quotes): Expr[Array[T]^{}] = arrayElementType(summon[Type[Array[T]^{}]]) match
-        case '[t] =>
-          given Type[T] = Type.of[t].asInstanceOf[Type[T]]
-          val elemExprs = Expr.ofSeq(arr.toSeq.map(Expr(_)))
-          // a freshly built array that is only ever handed on as an expression: nothing else holds it
-          '{ Array[T]($elemExprs*)(using ${ Expr(ct) }) }.asInstanceOf[Expr[Array[T]^{}]]
+      def apply(arr: Array[T]^{})(using Quotes): Expr[Array[T]^{}] =
+        import quotes.reflect.*
+        // the quote pattern `case '[Array[t]]` is rejected on newer compilers (the capture set of `Array[t]` is checked
+        // against the `AnyKind` bound of the type variable), so the element type is read off the `TypeRepr`
+        @tailrec def elem(tpe: TypeRepr): TypeRepr = tpe.dealias match
+          case AppliedType(_, List(arg)) => arg
+          case AnnotatedType(underlying, _) => elem(underlying)
+          case other => other
+        elem(TypeRepr.of[Array[T]^{}]).asType match
+          case '[t] =>
+            given Type[T] = Type.of[t].asInstanceOf[Type[T]]
+            val elemExprs = Expr.ofSeq(arr.toSeq.map(Expr(_)))
+            // a freshly built array that is only ever handed on as an expression: nothing else holds it
+            '{ Array[T]($elemExprs*)(using ${ Expr(ct) }) }.asInstanceOf[Expr[Array[T]^{}]]
 
   given seqToExprFactory: [T: ToExprFactory] => ToExprFactory[Seq[T]]:
     def apply()(using Type[Seq[T]]): ToExpr[Seq[T]] = new ToExpr[Seq[T]]:

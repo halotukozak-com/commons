@@ -132,15 +132,23 @@ object FromExprFactory:
 
   given arrayFromExprFactory: [T: {FromExprFactory, ClassTag as ct}] => FromExprFactory[Array[T]^{}]:
     def apply()(using Type[Array[T]^{}]): FromExpr[Array[T]^{}] = new FromExpr[Array[T]^{}]:
-      def unapply(x: Expr[Array[T]^{}])(using Quotes): Option[Array[T]^{}] = arrayElementType(summon[Type[Array[T]^{}]]) match
-        case '[t] =>
-          given Type[T] = Type.of[t].asInstanceOf[Type[T]]
-          val result: Option[Array[T]^{}] = x match
-            case '{ Array[T](${ Varargs(Exprs(elems)) }*)(using $_) } =>
-              val array = caps.freeze(elems.toArray(using ct))
-              Some(array)
-            case _ => None
-          result
+      def unapply(x: Expr[Array[T]^{}])(using Quotes): Option[Array[T]^{}] =
+        import quotes.reflect.*
+        // the quote pattern `case '[Array[t]]` is rejected on newer compilers (the capture set of `Array[t]` is checked
+        // against the `AnyKind` bound of the type variable), so the element type is read off the `TypeRepr`
+        @tailrec def elem(tpe: TypeRepr): TypeRepr = tpe.dealias match
+          case AppliedType(_, List(arg)) => arg
+          case AnnotatedType(underlying, _) => elem(underlying)
+          case other => other
+        elem(TypeRepr.of[Array[T]^{}]).asType match
+          case '[t] =>
+            given Type[T] = Type.of[t].asInstanceOf[Type[T]]
+            val result: Option[Array[T]^{}] = x match
+              case '{ Array[T](${ Varargs(Exprs(elems)) }*)(using $_) } =>
+                val array = caps.freeze(elems.toArray(using ct))
+                Some(array)
+              case _ => None
+            result
 
   given seqFromExprFactory: [T: FromExprFactory] => FromExprFactory[Seq[T]]:
     def apply()(using Type[Seq[T]]): FromExpr[Seq[T]] = new FromExpr[Seq[T]]:
