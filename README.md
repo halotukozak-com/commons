@@ -106,9 +106,11 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   built on `scala.util.boundary`, plus `ensure` / `assume` guards.
 - `!!` unwraps a `Maybe`, `Option`, `Either` or `Try` inside a scope, raising the failed case;
   `bindAll` does the same for a whole collection, map or iterator.
-- `Branch[F]` — the typeclass behind `!!`: a container that either holds a value or has failed and says why.
-  Give your own container an instance to get `!!` and `bindAll` for it. `SingletonBranch[F]` is the case where the
-  failed value says nothing (`Option`, `Maybe`) and is therefore unique.
+- `Unwrap[F]` — the typeclass behind `!!` and `bindAll`: a container that either holds a value or has failed and says
+  why. Give your own container an instance to get them for it; a type that cannot be built from a bare value or error
+  (one that also carries a context, say) needs nothing more. `Wrap[F]` is the building half (`wrap`, `fail`), and
+  `Branch[F]` has both, as before. `SingletonBranch[F]` is the case where the failed value says nothing (`Option`,
+  `Maybe`) and is therefore unique.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
   you derive.
 

@@ -19,25 +19,20 @@ import scala.util.{Failure, Success, Try}
  *
  * It does not claim the laws of a functor or a monad.
  */
-trait Branch[-F[_]] {
+trait Branch[-F[_]] extends Unwrap[F], Wrap[F]
+
+/**
+ * The reading half of [[Branch]]: what is needed to look inside a container that either holds a value or has failed.
+ * `!!`, `bindAll` and the conversions use only this, so a type that cannot be built from a bare value or error (one
+ * that also carries a context, say) can still have an instance.
+ */
+trait Unwrap[-F[_]] {
 
   /**
    * What a failed `F` holds instead of a value: `Null` for `Option` and `Maybe`, `L` for `Either[L, _]`,
    * `Throwable` for `Try`.
    */
   type Error
-
-  /** The failed variant of `F[T]`: what [[fail]] builds. */
-  type Failed[T] <: F[T] @uncheckedVariance
-
-  /** The wrapped variant of `F[T]`: what [[wrap]] builds. */
-  type Wrapped[T] <: F[T] @uncheckedVariance
-
-  /** Wraps `a`. The result is never failed, unless `F` is [[Maybe]] and `a` is itself `null`. */
-  def wrap[T](a: T): Wrapped[T]
-
-  /** The failed `F[T]` that holds `e`: `fail(e).error == e`. */
-  def fail[T](e: Error): Failed[T]
 
   /** The value. Only valid when `elem` is not failed. */
   def unwrap[A](elem: F[A]): A
@@ -55,6 +50,26 @@ trait Branch[-F[_]] {
 
 }
 
+/** The building half of [[Branch]]: making an `F` from a bare value or a bare error. */
+trait Wrap[-F[_]] {
+
+  /** What a failed `F` holds instead of a value; the same type as [[Unwrap.Error]]. */
+  type Error
+
+  /** The failed variant of `F[T]`: what [[fail]] builds. */
+  type Failed[T] <: F[T] @uncheckedVariance
+
+  /** The wrapped variant of `F[T]`: what [[wrap]] builds. */
+  type Wrapped[T] <: F[T] @uncheckedVariance
+
+  /** Wraps `a`. The result is never failed, unless `F` is [[Maybe]] and `a` is itself `null`. */
+  def wrap[T](a: T): Wrapped[T]
+
+  /** The failed `F[T]` that holds `e`: `fail(e).error == e`. */
+  def fail[T](e: Error): Failed[T]
+
+}
+
 /**
  * A [[Branch]] whose failed variant says nothing: `Option` and `Maybe`. The failed value is unique, so `fail`
  * ignores its argument.
@@ -68,16 +83,16 @@ trait SingletonBranch[F[_]] extends Branch[F] {
   final def fail[T](e: Null): Failed[T] = empty
 }
 
-object Branch:
+object Unwrap:
 
-  extension [F[_], A](elem: F[A])(using branch: Branch[F]) {
-    def unwrap: A = branch.unwrap(elem)
-    def isFailed: Boolean = branch.isFailed(elem)
-    def error: branch.Error = branch.error(elem)
-    def isWrapped: Boolean = branch.isWrapped(elem)
-    def toOption: Option[A] = branch.toOption(elem)
-    def toMaybe: Maybe[A] = branch.toMaybe(elem)
-    def toEither[L](left: => L): Either[L, A] = branch.toEither(elem)(left)
+  extension [F[_], A](elem: F[A])(using unwrap: Unwrap[F]) {
+    def unwrap: A = unwrap.unwrap(elem)
+    def isFailed: Boolean = unwrap.isFailed(elem)
+    def error: unwrap.Error = unwrap.error(elem)
+    def isWrapped: Boolean = unwrap.isWrapped(elem)
+    def toOption: Option[A] = unwrap.toOption(elem)
+    def toMaybe: Maybe[A] = unwrap.toMaybe(elem)
+    def toEither[L](left: => L): Either[L, A] = unwrap.toEither(elem)(left)
   }
 
   given optionBranch: SingletonBranch[Option]:
@@ -121,3 +136,6 @@ object Branch:
     def unwrap[A](elem: Try[A]): A = elem.get
     def isFailed[A](elem: Try[A]): Boolean = elem.isFailure
     def error[A](elem: Try[A]): Throwable = elem.failed.get
+
+object Branch:
+  export Unwrap.{*, given}

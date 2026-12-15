@@ -16,8 +16,8 @@ inline def ensure[E: Raise](inline predicate: Boolean)(inline error: E): Unit =
   if !predicate then raise(error)
 
 extension [F[_], V](x: F[V])
-  inline def !!(using branch: Branch[F], raise: Raise[branch.Error]): V =
-    if branch.isFailed(x) then raise.raise(branch.error(x)) else branch.unwrap(x)
+  inline def !!(using unwrap: Unwrap[F], raise: Raise[unwrap.Error]): V =
+    if unwrap.isFailed(x) then raise.raise(unwrap.error(x)) else unwrap.unwrap(x)
 
 extension [X](x: X)
   inline def !![V](using X <:< (V | Null), Null <:< X)(using raise: Raise[Null]): V =
