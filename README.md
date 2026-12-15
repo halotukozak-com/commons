@@ -109,7 +109,7 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
 - `Unlift[F]` — the typeclass behind `!!` and `bindAll`: a container that holds a value, an error, or both, and the
   conversions to `Option`, `Maybe` and `Either`. Give your own container an instance to get them for it; a type that
   cannot be built from a bare value or error (one that also carries a context, say) needs nothing more. `Lift[F]` is
-  the building half (`wrap`, `fail`), and `Branch[F]` has both. `SingletonBranch[F]` is the case where the failed value
+  the building half (`fromValue`, `fromError`), and `Branch[F]` has both. `SingletonBranch[F]` is the case where the failed value
   says nothing (`Option`, `Maybe`) and is therefore unique. The instances live in `object Branch`.
 - `Ior` — errors, a value, or both (`Left`, `Right`, `Both`). `hasValue` and `hasError` are independent: `Ior.Both` has
   both.

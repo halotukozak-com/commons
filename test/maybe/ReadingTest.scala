@@ -3,8 +3,8 @@ package raise
 
 import java.util.NoSuchElementException
 
-// A container that carries a context and so cannot be built from a bare value or error: it has no `wrap` or `fail`,
-// and its value is last among its type parameters, as `Unlift` asks.
+// A container that carries a context and so cannot be built from a bare value or error: it has no `fromValue` or
+// `fromError`, and its value is last among its type parameters, as `Unlift` asks.
 enum Reading[+C, +E, +V]:
   case Good(ctx: C, value: V)
   case Bad(ctx: C, errors: ::[E])
@@ -24,7 +24,7 @@ class ReadingTest extends munit.FunSuite:
   private def good(v: Int): Reading[Unit, String, Int] = Reading.Good((), v)
   private def bad(e: String): Reading[Unit, String, Int] = Reading.Bad((), ::(e, Nil))
 
-  test("!! gives the value of a container that has no wrap and fail") {
+  test("!! gives the value of a container that has no fromValue and fromError") {
     assertEquals(either[::[String], Int](good(1).!!), Right(1))
   }
 
