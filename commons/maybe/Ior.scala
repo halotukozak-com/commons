@@ -18,11 +18,10 @@ object Ior:
     def isFailed[A](elem: Ior[E, A]): Boolean = !elem.isInstanceOf[Ior.Right[?, ?]]
     def unwrap[A](elem: Ior[E, A]): A = elem match
       case Ior.Right(value) => value
-      case _ => throw NoSuchElementException("unwrap on a failed Ior")
+      case Ior.Both(_, value) => value
+      case _ => throw NoSuchElementException("unwrap on Left")
     def error[A](elem: Ior[E, A]): E = elem match
       case Ior.Left(error) => error
       case Ior.Both(error, _) => error
       case _ => throw NoSuchElementException("error on Right")
-    override def recovered[A](elem: Ior[E, A]): Maybe[A] = elem match
-      case Ior.Both(_, value) => value
-      case _ => null
+    override def hasValue[A](elem: Ior[E, A]): Boolean = !elem.isInstanceOf[Ior.Left[?, ?]]

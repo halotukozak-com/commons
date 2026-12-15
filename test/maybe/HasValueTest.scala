@@ -13,15 +13,16 @@ given [C, E] => Unwrap[[V] =>> Outcome[C, E, V]]:
   def isFailed[A](elem: Outcome[C, E, A]): Boolean = elem.isInstanceOf[Outcome.Bad[?, ?, ?]]
   def unwrap[A](elem: Outcome[C, E, A]): A = elem match
     case Outcome.Ok(_, value) => value
-    case _ => throw NoSuchElementException("unwrap on Bad")
+    case Outcome.Bad(_, _, Some(value)) => value
+    case _ => throw NoSuchElementException("unwrap on Bad without a value")
   def error[A](elem: Outcome[C, E, A]): ::[E] = elem match
     case Outcome.Bad(_, errors, _) => errors
     case _ => throw NoSuchElementException("error on Ok")
-  override def recovered[A](elem: Outcome[C, E, A]): Maybe[A] = elem match
-    case Outcome.Bad(_, _, Some(value)) => value
-    case _ => null
+  override def hasValue[A](elem: Outcome[C, E, A]): Boolean = elem match
+    case Outcome.Bad(_, _, recovered) => recovered.isDefined
+    case _ => true
 
-class RecoveredTest extends munit.FunSuite:
+class HasValueTest extends munit.FunSuite:
   private val partial = summon[Unwrap[[V] =>> Outcome[Unit, String, V]]]
   private val ior = summon[Unwrap[[A] =>> Ior[String, A]]]
 
@@ -32,24 +33,38 @@ class RecoveredTest extends munit.FunSuite:
     assertEquals(either[::[String], Int](bad.!!), Left(::("x", Nil)))
   }
 
-  test("recovered is the value of a failed container, if it has one") {
-    assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), Some(1))), 1)
-    assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), None)), null)
-    assertEquals(partial.recovered(Outcome.Ok((), 1)), null)
+  test("hasValue is true for a failed container that carries a value, and its unwrap gives it") {
+    val withValue = Outcome.Bad((), ::("x", Nil), Some(1))
+    val without = Outcome.Bad((), ::("x", Nil), None)
+    assertEquals(partial.hasValue(withValue), true)
+    assertEquals(partial.unwrap(withValue), 1)
+    assertEquals(partial.hasValue(without), false)
+    assertEquals(partial.hasValue(Outcome.Ok((), 1)), true)
   }
 
-  test("a container that never recovers a value has none") {
-    assertEquals(summon[Unwrap[Option]].recovered(None), null)
-    assertEquals(summon[Unwrap[[R] =>> Either[String, R]]].recovered(Left("x")), null)
+  test("a container with two states has a value unless it failed") {
+    assertEquals(summon[Unwrap[Option]].hasValue(None), false)
+    assertEquals(summon[Unwrap[Option]].hasValue(Some(1)), true)
+    assertEquals(summon[Unwrap[[R] =>> Either[String, R]]].hasValue(Left("x")), false)
   }
 
-  test("an Ior is failed unless it is Right, and recovers the value of Both") {
+  test("an Ior is failed unless it is Right, and has a value unless it is Left") {
     assertEquals(ior.isFailed(Ior.Right(1)), false)
     assertEquals(ior.isFailed(Ior.Left("x")), true)
     assertEquals(ior.isFailed(Ior.Both("x", 1)), true)
-    assertEquals(ior.recovered(Ior.Both("x", 1)), 1)
-    assertEquals(ior.recovered(Ior.Left("x")), null)
+    assertEquals(ior.hasValue(Ior.Both("x", 1)), true)
+    assertEquals(ior.hasValue(Ior.Left("x")), false)
+    assertEquals(ior.unwrap(Ior.Both("x", 1)), 1)
     assertEquals(ior.error(Ior.Both("x", 1)), "x")
+  }
+
+  test("toOption and toMaybe give the value when there is one, toEither follows the failure") {
+    val both: Ior[String, Int] = Ior.Both("x", 1)
+    val left: Ior[String, Int] = Ior.Left("x")
+    assertEquals(ior.toOption(both), Some(1))
+    assertEquals(ior.toMaybe(both), 1)
+    assertEquals(ior.toOption(left), None)
+    assertEquals(ior.toEither(both)("e"), Left("e"))
   }
 
   test("!! on a Both raises its error and drops the value") {

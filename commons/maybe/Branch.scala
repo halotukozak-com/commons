@@ -34,25 +34,26 @@ trait Unwrap[-F[_]] {
    */
   type Error
 
-  /** The value. Only valid when `elem` is not failed. */
+  /** The value. Only valid when `elem` has one: see [[hasValue]]. */
   def unwrap[A](elem: F[A]): A
 
+  /** Whether `elem` has failed, that is, whether it holds an [[error]]. */
   def isFailed[A](elem: F[A]): Boolean
 
-  /** What `elem` holds instead of a value. Only valid when `elem` has failed. */
+  /** What `elem` holds about its failure. Only valid when `elem` has failed. */
   def error[A](elem: F[A]): Error
 
   /**
-   * The value `elem` holds in spite of having failed, or `null` if it has none: a container can fail and still carry
-   * a value (`Ior.Both`), and a scope that accumulates errors goes on with it. Only meaningful when `elem` has failed.
-   * As for [[toMaybe]], a value that is itself `null` cannot be told from none.
+   * Whether `elem` holds a value. It does unless it has failed, except for a container that can fail and still carry
+   * a value (`Ior.Both`): there both `unwrap` and `error` are valid, and a scope that accumulates errors goes on with
+   * the value.
    */
-  def recovered[A](elem: F[A]): Maybe[A] = null
+  def hasValue[A](elem: F[A]): Boolean = !isFailed(elem)
 
   def isWrapped[A](elem: F[A]): Boolean = !isFailed(elem)
 
-  def toOption[A](elem: F[A]): Option[A] = if isFailed(elem) then None else Some(unwrap(elem))
-  def toMaybe[A](elem: F[A]): Maybe[A] = if isFailed(elem) then null else unwrap(elem)
+  def toOption[A](elem: F[A]): Option[A] = if hasValue(elem) then Some(unwrap(elem)) else None
+  def toMaybe[A](elem: F[A]): Maybe[A] = if hasValue(elem) then unwrap(elem) else null
   def toEither[A, L](elem: F[A])(left: => L): Either[L, A] = if isFailed(elem) then Left(left) else Right(unwrap(elem))
 
 }
