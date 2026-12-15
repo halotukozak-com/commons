@@ -13,15 +13,15 @@ enum Ior[+E, +A]:
   case Both(error: E, value: A)
 
 object Ior:
-  given ior: [E] => Unwrap[[A] =>> Ior[E, A]]:
+  given ior: [E] => Unlift[[A] =>> Ior[E, A]]:
     type Error = E
-    def isFailed[A](elem: Ior[E, A]): Boolean = !elem.isInstanceOf[Ior.Right[?, ?]]
-    def unwrap[A](elem: Ior[E, A]): A = elem match
+    def hasValue[A](elem: Ior[E, A]): Boolean = !elem.isInstanceOf[Ior.Left[?, ?]]
+    def hasError[A](elem: Ior[E, A]): Boolean = !elem.isInstanceOf[Ior.Right[?, ?]]
+    def value[A](elem: Ior[E, A]): A = elem match
       case Ior.Right(value) => value
       case Ior.Both(_, value) => value
-      case _ => throw NoSuchElementException("unwrap on Left")
+      case _ => throw NoSuchElementException("value on Left")
     def error[A](elem: Ior[E, A]): E = elem match
       case Ior.Left(error) => error
       case Ior.Both(error, _) => error
       case _ => throw NoSuchElementException("error on Right")
-    override def hasValue[A](elem: Ior[E, A]): Boolean = !elem.isInstanceOf[Ior.Left[?, ?]]

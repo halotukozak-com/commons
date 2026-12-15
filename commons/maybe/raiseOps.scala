@@ -15,9 +15,9 @@ inline def assume(inline predicate: Boolean)(using SingletonRaise[Nothing]): Uni
 inline def ensure[E: Raise](inline predicate: Boolean)(inline error: E): Unit =
   if !predicate then raise(error)
 
-extension [F[_], V](x: F[V])
-  inline def !!(using unwrap: Unwrap[F], raise: Raise[unwrap.Error]): V =
-    if unwrap.isFailed(x) then raise.raise(unwrap.error(x)) else unwrap.unwrap(x)
+extension [F[_]: Unlift as unlift, V](x: F[V])
+  inline def !!(using raise: Raise[unlift.Error]): V =
+    if unlift.hasError(x) then raise.raise(unlift.error(x)) else unlift.value(x)
 
 extension [X](x: X)
   inline def !![V](using X <:< (V | Null), Null <:< X)(using raise: Raise[Null]): V =
