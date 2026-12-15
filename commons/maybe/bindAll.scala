@@ -12,16 +12,16 @@ import scala.collection.IterableOps
 // Every one of them is strict: the elements are checked inside the scope, however lazy the collection is. A lazy `map`
 // would move the raise to wherever the result is consumed, past the end of the scope, as an uncaught `Break`.
 
-extension [V, F[_]: Branch as branch, CC[_], C](items: IterableOps[F[V], CC, C])
+extension [V, F[_]: Unwrap as unwrap, CC[_], C](items: IterableOps[F[V], CC, C])
   /** Returns the values of all `items`, or raises on the first failed one. */
-  def bindAll(using Raise[branch.Error]): CC[V] =
+  def bindAll(using Raise[unwrap.Error]): CC[V] =
     items.iterableFactory.from(items.iterator.map(_.!!).toVector)
 
-extension [V, F[_]: Branch as branch, K](map: Map[K, F[V]])
+extension [V, F[_]: Unwrap as unwrap, K](map: Map[K, F[V]])
   /** Returns the map of the values, or raises on the first failed one. */
-  def bindAll(using Raise[branch.Error]): Map[K, V] =
+  def bindAll(using Raise[unwrap.Error]): Map[K, V] =
     map.iterator.map((key, value) => (key, value.!!)).toMap
 
-extension [V, F[_]: Branch as branch](items: Iterator[F[V]])
+extension [V, F[_]: Unwrap as unwrap](items: Iterator[F[V]])
   /** Like the collection `bindAll`: every element is checked right away, and the result iterates the checked values. */
-  def bindAll(using Raise[branch.Error]): Iterator[V] = items.map(_.!!).toVector.iterator
+  def bindAll(using Raise[unwrap.Error]): Iterator[V] = items.map(_.!!).toVector.iterator
