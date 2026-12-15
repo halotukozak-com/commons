@@ -106,13 +106,13 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   built on `scala.util.boundary`, plus `ensure` / `assume` guards.
 - `!!` unwraps a `Maybe`, `Option`, `Either` or `Try` inside a scope, raising the failed case;
   `bindAll` does the same for a whole collection, map or iterator.
-- `Unwrap[F]` — the typeclass behind `!!` and `bindAll`: a container that either holds a value or has failed and says
-  why. Give your own container an instance to get them for it; a type that cannot be built from a bare value or error
-  (one that also carries a context, say) needs nothing more. `Wrap[F]` is the building half (`wrap`, `fail`), and
-  `Branch[F]` has both, as before. `SingletonBranch[F]` is the case where the failed value says nothing (`Option`,
-  `Maybe`) and is therefore unique.
-- `Ior` — errors, a value, or both (`Left`, `Right`, `Both`). `Unwrap.hasValue` says whether a container holds a value
-  (it does unless it failed; `Ior.Both` fails and has one).
+- `Unlift[F]` — the typeclass behind `!!` and `bindAll`: a container that holds a value, an error, or both, and the
+  conversions to `Option`, `Maybe` and `Either`. Give your own container an instance to get them for it; a type that
+  cannot be built from a bare value or error (one that also carries a context, say) needs nothing more. `Lift[F]` is
+  the building half (`wrap`, `fail`), and `Branch[F]` has both. `SingletonBranch[F]` is the case where the failed value
+  says nothing (`Option`, `Maybe`) and is therefore unique. The instances live in `object Branch`.
+- `Ior` — errors, a value, or both (`Left`, `Right`, `Both`). `hasValue` and `hasError` are independent: `Ior.Both` has
+  both.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
   you derive.
 

@@ -78,7 +78,7 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
         underlying.getOrElseUpdate(tc, Expr.summon(using tc).orNull)
       }
 
-    def exists(tpe: TypeRepr): Boolean = get(tpe).isWrapped
+    def exists(tpe: TypeRepr): Boolean = get(tpe).hasValue
 
   object stripTransparent:
     // stays `Some`: an extractor's `unapply` must return `Boolean`, a product or an `Option`-like type

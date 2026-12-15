@@ -25,37 +25,37 @@ class BranchTest extends munit.FunSuite:
 
   // --- the instances ---
 
-  test("Option: isFailed / isWrapped / unwrap / error") {
+  test("Option: hasError / hasValue / value / error") {
     val ext = summon[Branch[Option]]
-    assert(ext.isFailed(none))
-    assert(!ext.isWrapped(none))
-    assert(ext.isWrapped(some))
-    assertEquals(ext.unwrap(some), 1)
+    assert(ext.hasError(none))
+    assert(!ext.hasValue(none))
+    assert(ext.hasValue(some))
+    assertEquals(ext.value(some), 1)
     assert(ext.error(none) == null)
   }
 
-  test("Either: isFailed / isWrapped / unwrap / error") {
+  test("Either: hasError / hasValue / value / error") {
     val ext = summon[Branch[[R] =>> Either[String, R]]]
-    assert(ext.isFailed(left))
-    assert(ext.isWrapped(right))
-    assertEquals(ext.unwrap(right), 1)
+    assert(ext.hasError(left))
+    assert(ext.hasValue(right))
+    assertEquals(ext.value(right), 1)
     assertEquals(ext.error(left), "e")
   }
 
-  test("Maybe: isFailed / isWrapped / unwrap / error") {
+  test("Maybe: hasError / hasValue / value / error") {
     val ext = summon[Branch[Maybe]]
-    assert(ext.isFailed(absent))
-    assert(ext.isWrapped(present))
-    assertEquals(ext.unwrap(present), 1)
+    assert(ext.hasError(absent))
+    assert(ext.hasValue(present))
+    assertEquals(ext.value(present), 1)
     assert(ext.error(absent) == null)
   }
 
-  test("Try: isFailed / isWrapped / unwrap / error") {
+  test("Try: hasError / hasValue / value / error") {
     val ext = summon[Branch[Try]]
     val boom = RuntimeException("boom")
-    assert(ext.isFailed(Failure(boom)))
-    assert(ext.isWrapped(Success(1)))
-    assertEquals(ext.unwrap(Success(1)), 1)
+    assert(ext.hasError(Failure(boom)))
+    assert(ext.hasValue(Success(1)))
+    assertEquals(ext.value(Success(1)), 1)
     assertEquals(ext.error(Failure(boom)), boom)
   }
 
@@ -85,14 +85,14 @@ class BranchTest extends munit.FunSuite:
     assertEquals(maybeBranch.toEither(present)(throwing()), Right(1))
   }
 
-  // --- the contract: fail / wrap / isFailed / error / unwrap ---
+  // --- the contract: fail / wrap / hasError / error / value ---
 
   private def contract[F[_]: Branch as branch, A](e: branch.Error, x: F[A]): Unit =
     val failed = branch.fail[A](e)
-    assert(failed.isFailed)
+    assert(failed.hasError)
     assertEquals(failed.error, e)
-    if x.isFailed then assertEquals(branch.fail[A](x.error), x)
-    else assertEquals(x.toEither(()), Right(x.unwrap))
+    if x.hasError then assertEquals(branch.fail[A](x.error), x)
+    else assertEquals(x.toEither(()), Right(x.value))
 
   test("contract: Option") {
     contract[Option, Int](null, None)
@@ -126,7 +126,7 @@ class BranchTest extends munit.FunSuite:
   }
 
   test("wrap: Maybe cannot tell a wrapped null from an empty one") {
-    assert(summon[Branch[Maybe]].isFailed(summon[Branch[Maybe]].wrap[Maybe[Int]](null)))
+    assert(summon[Branch[Maybe]].hasError(summon[Branch[Maybe]].wrap[Maybe[Int]](null)))
   }
 
   test("fail: the empty variant, statically typed; Option and Maybe ignore the error") {
@@ -184,8 +184,9 @@ class BranchTest extends munit.FunSuite:
       type Wrapped[T] = Box[T]
       def wrap[T](a: T): Box[T] = Box(a, full = true)
       def fail[T](e: String): Box[T] = Box(null.asInstanceOf[T], full = false)
-      def unwrap[A](elem: Box[A]): A = elem.value
-      def isFailed[A](elem: Box[A]): Boolean = !elem.full
+      def value[A](elem: Box[A]): A = elem.value
+      def hasValue[A](elem: Box[A]): Boolean = elem.full
+      def hasError[A](elem: Box[A]): Boolean = !elem.full
       def error[A](elem: Box[A]): String = "empty box"
 
     // the generic `!!` and `bindAll` come from the instance, no per-type overload needed
@@ -214,27 +215,27 @@ class BranchTest extends munit.FunSuite:
   // `syntax` guards a Maybe like `!!` does: every type is a subtype of `A | Null`, so a catch-all would accept them all.
 
   test("syntax: compiles for what has a Branch instance, or a Maybe") {
-    assert(compiletime.testing.typeChecks("""some.isFailed"""))
+    assert(compiletime.testing.typeChecks("""some.hasError"""))
     assert(compiletime.testing.typeChecks("""right.toOption"""))
-    assert(compiletime.testing.typeChecks("""absent.isFailed"""))
+    assert(compiletime.testing.typeChecks("""absent.hasError"""))
     assert(compiletime.testing.typeChecks("""present.toEither("e")"""))
   }
 
   test("syntax: does not compile for a type that is neither") {
-    assert(!compiletime.testing.typeChecks("""5.isFailed"""))
-    assert(!compiletime.testing.typeChecks(""""a".unwrap"""))
-    assert(!compiletime.testing.typeChecks("""List(1).isWrapped"""))
+    assert(!compiletime.testing.typeChecks("""5.hasError"""))
+    assert(!compiletime.testing.typeChecks(""""a".value"""))
+    assert(!compiletime.testing.typeChecks("""List(1).hasValue"""))
     assert(!compiletime.testing.typeChecks("""List(1).toOption"""))
   }
 
   test("postfix forms: compile for what has a Branch instance") {
-    assert(compiletime.testing.typeChecks("""some.isFailed"""))
+    assert(compiletime.testing.typeChecks("""some.hasError"""))
     assert(compiletime.testing.typeChecks("""right.toOption"""))
-    assert(compiletime.testing.typeChecks("""absent.isFailed"""))
+    assert(compiletime.testing.typeChecks("""absent.hasError"""))
   }
 
   test("postfix forms: do not compile for a type that has no instance") {
-    assert(!compiletime.testing.typeChecks("""5.isFailed"""))
-    assert(!compiletime.testing.typeChecks(""""a".unwrap"""))
+    assert(!compiletime.testing.typeChecks("""5.hasError"""))
+    assert(!compiletime.testing.typeChecks(""""a".value"""))
     assert(!compiletime.testing.typeChecks("""List(1).toOption"""))
   }
