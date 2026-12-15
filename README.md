@@ -113,6 +113,9 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   says nothing (`Option`, `Maybe`) and is therefore unique. The instances live in `object Branch`.
 - `Ior` — errors, a value, or both (`Left`, `Right`, `Both`). `hasValue` and `hasError` are independent: `Ior.Both` has
   both.
+- `accumulating { ... }` — a scope in which `!!` on a container that failed but still holds a value notes the error and
+  goes on with the value, instead of raising. It returns an `Ior`: `Right`, `Both` (errors were noted) or `Left` (the
+  block raised); `Combine[E]` says how two errors become one (`::[A]` is built in). `Raise.recover` is what `!!` calls.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
   you derive.
 

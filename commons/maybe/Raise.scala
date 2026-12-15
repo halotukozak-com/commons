@@ -11,6 +11,12 @@ import scala.util.boundary.Label
 trait Raise[-E] extends caps.Control:
   def raise(e: E): Nothing
 
+  /**
+   * What `!!` does with an error of a container that still holds a `value`: here it raises and drops the value. A
+   * scope that accumulates errors notes the error and returns the value instead.
+   */
+  def recover[A](e: E, value: A): A = raise(e)
+
 /** A [[Raise]] that carries no information: the computation is merely cancelled. Accepts any error, discarding it. */
 trait SingletonRaise[-E] extends Raise[E]:
   final def raise(e: E): Nothing = raise()
@@ -25,3 +31,4 @@ private[raise] final class BoundarySingletonRaise[R](result: R)(using Label[R]) 
 
 private[raise] final class MappedRaise[E1, E2](outer: Raise[E2], transform: E1 -> E2) extends Raise[E1]:
   def raise(e: E1): Nothing = outer.raise(transform(e))
+  override def recover[A](e: E1, value: A): A = outer.recover(transform(e), value)
