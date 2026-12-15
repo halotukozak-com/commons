@@ -7,9 +7,11 @@ on:
     branches: [ main ]
 
 # Sanity-checks that the in-progress commons changes don't break the libraries built on top
-# of it: made -> mcodec -> alpaca (each depends, directly or transitively, on commons). Every
-# downstream project is checked out at its own `main` and pointed at *this* commons build, then
-# just compiled (no test runs) - a lightweight regression signal, not a compatibility guarantee.
+# of it: made -> mcodec -> alpaca (each depends, directly or transitively, on commons). made and mcodec
+# are checked out at their latest release - the version their consumers pin; their `main` may already
+# hold API changes that the next consumer has not met yet. alpaca is the consumer, so it is checked out
+# at `main`. Every one of them is pointed at *this* commons build, then just compiled (no test runs) - a
+# lightweight regression signal, not a compatibility guarantee.
 #
 # `continue-on-error: true` keeps this from blocking merges: a failing step here still shows up
 # clearly (red step, job flagged) but the job's overall conclusion is reported as passing, so it
@@ -50,10 +52,16 @@ jobs:
         working-directory: commons
         run: scala-cli --power publish local . --project-version "$REGRESSION_VERSION" --platform jvm $BLOOP_TIMEOUT
 
+      - name: Find the latest made release
+        id: made
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh release view --repo halotukozak-com/made --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
       - name: Checkout made
         uses: actions/checkout@v7
         with:
           repository: halotukozak-com/made
+          ref: ${{ steps.made.outputs.tag }}
           path: made
       - name: Point made at this commons build
         working-directory: made
@@ -65,10 +73,16 @@ jobs:
         working-directory: made
         run: scala-cli --power publish local . --project-version "$REGRESSION_VERSION" --platform jvm $BLOOP_TIMEOUT
 
+      - name: Find the latest mcodec release
+        id: mcodec
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh release view --repo halotukozak-com/mcodec --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
       - name: Checkout mcodec
         uses: actions/checkout@v7
         with:
           repository: halotukozak-com/mcodec
+          ref: ${{ steps.mcodec.outputs.tag }}
           path: mcodec
       - name: Point mcodec at this made/commons build
         # mcodec builds with Mill (build.mill), not scala-cli, and depends on commons directly
