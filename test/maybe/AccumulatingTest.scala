@@ -24,6 +24,33 @@ class AccumulatingTest extends munit.FunSuite:
     )
   }
 
+  test("abortOnErrors stops the block with the errors noted so far, before the next step runs") {
+    var reached = false
+    val result = accumulating[::[String], Int]:
+      val first = recovered(1, "a").!!
+      summon[Accumulating[::[String]]].abortOnErrors()
+      reached = true
+      first
+    assertEquals(result, Ior.Left(::("a", Nil)))
+    assert(!reached)
+  }
+
+  test("abortOnErrors goes on when nothing was noted") {
+    val result = accumulating[::[String], Int]:
+      val first = ok(1).!!
+      summon[Accumulating[::[String]]].abortOnErrors()
+      first + 1
+    assertEquals(result, Ior.Right(2))
+  }
+
+  test("hasErrors tells whether an error was noted so far") {
+    val result = accumulating[::[String], (Boolean, Boolean)]:
+      val before = summon[Accumulating[::[String]]].hasErrors
+      val _ = recovered(1, "a").!!
+      (before, summon[Accumulating[::[String]]].hasErrors)
+    assertEquals(result, Ior.Both(::("a", Nil), (false, true)))
+  }
+
   test("the same code raises the first error in an either, dropping the recovered value") {
     assertEquals(either[::[String], Int](sum(recovered(1, "a"), ok(2))), Left(::("a", Nil)))
   }

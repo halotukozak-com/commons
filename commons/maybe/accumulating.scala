@@ -19,10 +19,25 @@ object Combine:
   /** Concatenation, for `List`, `Vector`, `Set` and the like: a `Set` drops the duplicates. */
   given iterable: [A, CC[X] <: IterableOps[X, CC, CC[X]]] => Combine[CC[A]] = _ concat _
 
-private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Label[Ior[E, A]]) extends Raise[E]:
+/**
+ * The scope of [[accumulating]]: a [[Raise]] that also knows the errors it has recovered from so far, so that a block
+ * can stop before a step that only makes sense when everything before it went well.
+ */
+trait Accumulating[E] extends Raise[E]:
+  /** Whether an error has been recovered from since the scope opened. */
+  def hasErrors: Boolean
+
+  /** Stops the block with the errors recovered from so far, if there are any. Raises nothing new. */
+  def abortOnErrors(): Unit
+
+private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Label[Ior[E, A]]) extends Accumulating[E]:
   private val noted = ArrayBuffer.empty[E]
 
   def notes: Option[E] = noted.reduceLeftOption(combine)
+
+  def hasErrors: Boolean = noted.nonEmpty
+
+  def abortOnErrors(): Unit = notes.foreach(errors => boundary.break(Ior.Left(errors)))
 
   def raise(e: E): Nothing = boundary.break(Ior.Left(noted.foldRight(e)(combine)))
 
@@ -35,11 +50,14 @@ private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Lab
  * value. Returns `Right` if nothing was noted, `Both` if errors were noted along the way, and `Left` if the block
  * raised, with the errors noted so far first. A container without a value raises, as in any other scope.
  *
+ * The block can also stop early: `abortOnErrors()` ends it with `Left` if any error has been noted, and `hasErrors`
+ * says whether one has.
+ *
  * The result is an [[Ior]], which has an [[Unlift]] instance, so `toOption`, `toEither` and `!!` work on it.
  *
  * Like every [[Raise]], the scope is not thread-safe: call `!!` on the thread that opened it.
  */
-def accumulating[E: Combine, A](block: Raise[E] ?=> A): Ior[E, A] =
+def accumulating[E: Combine, A](block: Accumulating[E] ?=> A): Ior[E, A] =
   boundary[Ior[E, A]]:
     val scope = AccumulatingRaise[E, A]
     val value = block(using scope)
