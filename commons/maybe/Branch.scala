@@ -42,6 +42,13 @@ trait Unwrap[-F[_]] {
   /** What `elem` holds instead of a value. Only valid when `elem` has failed. */
   def error[A](elem: F[A]): Error
 
+  /**
+   * The value `elem` holds in spite of having failed, or `null` if it has none: a container can fail and still carry
+   * a value (`Ior.Both`), and a scope that accumulates errors goes on with it. Only meaningful when `elem` has failed.
+   * As for [[toMaybe]], a value that is itself `null` cannot be told from none.
+   */
+  def recovered[A](elem: F[A]): Maybe[A] = null
+
   def isWrapped[A](elem: F[A]): Boolean = !isFailed(elem)
 
   def toOption[A](elem: F[A]): Option[A] = if isFailed(elem) then None else Some(unwrap(elem))

@@ -3,12 +3,12 @@ package raise
 
 import java.util.NoSuchElementException
 
-// A container with a context that fails and may still hold a value, with its value last, as `Partial` asks.
+// A container with a context that fails and may still hold a value, with its value last, as `Unwrap` asks.
 enum Outcome[+C, +E, +V]:
   case Ok(ctx: C, value: V)
   case Bad(ctx: C, errors: ::[E], recovered: Option[V])
 
-given [C, E] => Partial[[V] =>> Outcome[C, E, V]]:
+given [C, E] => Unwrap[[V] =>> Outcome[C, E, V]]:
   type Error = ::[E]
   def isFailed[A](elem: Outcome[C, E, A]): Boolean = elem.isInstanceOf[Outcome.Bad[?, ?, ?]]
   def unwrap[A](elem: Outcome[C, E, A]): A = elem match
@@ -17,15 +17,15 @@ given [C, E] => Partial[[V] =>> Outcome[C, E, V]]:
   def error[A](elem: Outcome[C, E, A]): ::[E] = elem match
     case Outcome.Bad(_, errors, _) => errors
     case _ => throw NoSuchElementException("error on Ok")
-  def recovered[A](elem: Outcome[C, E, A]): Maybe[A] = elem match
+  override def recovered[A](elem: Outcome[C, E, A]): Maybe[A] = elem match
     case Outcome.Bad(_, _, Some(value)) => value
     case _ => null
 
-class PartialTest extends munit.FunSuite:
-  private val partial = summon[Partial[[V] =>> Outcome[Unit, String, V]]]
-  private val ior = summon[Partial[[A] =>> Ior[String, A]]]
+class RecoveredTest extends munit.FunSuite:
+  private val partial = summon[Unwrap[[V] =>> Outcome[Unit, String, V]]]
+  private val ior = summon[Unwrap[[A] =>> Ior[String, A]]]
 
-  test("a partial container with a context reads like any Unwrap") {
+  test("a container that fails and recovers a value still reads like any Unwrap") {
     val ok: Outcome[Unit, String, Int] = Outcome.Ok((), 1)
     val bad: Outcome[Unit, String, Int] = Outcome.Bad((), ::("x", Nil), None)
     assertEquals(either[::[String], Int](ok.!!), Right(1))
@@ -36,6 +36,11 @@ class PartialTest extends munit.FunSuite:
     assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), Some(1))), 1)
     assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), None)), null)
     assertEquals(partial.recovered(Outcome.Ok((), 1)), null)
+  }
+
+  test("a container that never recovers a value has none") {
+    assertEquals(summon[Unwrap[Option]].recovered(None), null)
+    assertEquals(summon[Unwrap[[R] =>> Either[String, R]]].recovered(Left("x")), null)
   }
 
   test("an Ior is failed unless it is Right, and recovers the value of Both") {

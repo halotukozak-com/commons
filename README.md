@@ -111,8 +111,8 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   (one that also carries a context, say) needs nothing more. `Wrap[F]` is the building half (`wrap`, `fail`), and
   `Branch[F]` has both, as before. `SingletonBranch[F]` is the case where the failed value says nothing (`Option`,
   `Maybe`) and is therefore unique.
-- `Partial[F]` and `Ior` — for a container that fails and still holds a value (errors and a value together):
-  `Partial` is an `Unwrap` that also gives the `recovered` value, and `Ior` is errors, a value, or both.
+- `Ior` — errors, a value, or both (`Left`, `Right`, `Both`). `Unwrap.recovered` gives the value a failed container
+  holds in spite of its error (`null` by default; `Ior.Both` has one).
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
   you derive.
 
