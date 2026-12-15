@@ -85,13 +85,13 @@ class BranchTest extends munit.FunSuite:
     assertEquals(maybeBranch.toEither(present)(throwing()), Right(1))
   }
 
-  // --- the contract: fail / wrap / hasError / error / value ---
+  // --- the contract: fromError / fromValue / hasError / error / value ---
 
   private def contract[F[_]: Branch as branch, A](e: branch.Error, x: F[A]): Unit =
-    val failed = branch.fail[A](e)
+    val failed = branch.fromError[A](e)
     assert(failed.hasError)
     assertEquals(failed.error, e)
-    if x.hasError then assertEquals(branch.fail[A](x.error), x)
+    if x.hasError then assertEquals(branch.fromError[A](x.error), x)
     else assertEquals(x.toEither(()), Right(x.value))
 
   test("contract: Option") {
@@ -115,25 +115,25 @@ class BranchTest extends munit.FunSuite:
     contract[Try, Int](boom, Success(1))
   }
 
-  test("wrap wraps the value in the non-empty variant, statically typed") {
-    val option: Some[Int] = summon[Branch[Option]].wrap(1)
-    val either: Right[String, Int] = summon[Branch[[R] =>> Either[String, R]]].wrap(1)
-    val attempt: Success[Int] = summon[Branch[Try]].wrap(1)
+  test("fromValue wraps the value in the non-empty variant, statically typed") {
+    val option: Some[Int] = summon[Branch[Option]].fromValue(1)
+    val either: Right[String, Int] = summon[Branch[[R] =>> Either[String, R]]].fromValue(1)
+    val attempt: Success[Int] = summon[Branch[Try]].fromValue(1)
     assertEquals(option, Some(1))
     assertEquals(either, Right(1))
     assertEquals(attempt, Success(1))
-    assertEquals(summon[Branch[Maybe]].wrap(1), 1)
+    assertEquals(summon[Branch[Maybe]].fromValue(1), 1)
   }
 
-  test("wrap: Maybe cannot tell a wrapped null from an empty one") {
-    assert(summon[Branch[Maybe]].hasError(summon[Branch[Maybe]].wrap[Maybe[Int]](null)))
+  test("fromValue: Maybe cannot tell a null as a value from an empty one") {
+    assert(summon[Branch[Maybe]].hasError(summon[Branch[Maybe]].fromValue[Maybe[Int]](null)))
   }
 
-  test("fail: the empty variant, statically typed; Option and Maybe ignore the error") {
-    val option: None.type = summon[Branch[Option]].fail[Int](null)
-    val failedMaybe: Null = summon[Branch[Maybe]].fail[Int](null)
-    val either: Left[String, Int] = summon[Branch[[R] =>> Either[String, R]]].fail[Int]("e")
-    val attempt: Failure[Int] = summon[Branch[Try]].fail[Int](IllegalStateException("x"))
+  test("fromError: the empty variant, statically typed; Option and Maybe ignore the error") {
+    val option: None.type = summon[Branch[Option]].fromError[Int](null)
+    val failedMaybe: Null = summon[Branch[Maybe]].fromError[Int](null)
+    val either: Left[String, Int] = summon[Branch[[R] =>> Either[String, R]]].fromError[Int]("e")
+    val attempt: Failure[Int] = summon[Branch[Try]].fromError[Int](IllegalStateException("x"))
     assertEquals(option, None)
     assertEquals(failedMaybe, null)
     assertEquals(either, Left("e"))
@@ -181,9 +181,9 @@ class BranchTest extends munit.FunSuite:
     given Branch[Box]:
       type Error = String
       type Failed[T] = Box[T]
-      type Wrapped[T] = Box[T]
-      def wrap[T](a: T): Box[T] = Box(a, full = true)
-      def fail[T](e: String): Box[T] = Box(null.asInstanceOf[T], full = false)
+      type Valued[T] = Box[T]
+      def fromValue[T](a: T): Box[T] = Box(a, full = true)
+      def fromError[T](e: String): Box[T] = Box(null.asInstanceOf[T], full = false)
       def value[A](elem: Box[A]): A = elem.value
       def hasValue[A](elem: Box[A]): Boolean = elem.full
       def hasError[A](elem: Box[A]): Boolean = !elem.full

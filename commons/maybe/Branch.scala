@@ -12,9 +12,9 @@ import scala.util.{Failure, Success, Try}
  * `Either`. Anything with an instance can be viewed as an `Either[Error, A]`.
  *
  * An instance keeps these rules:
- *   1. `fail(e).hasError`
- *   2. `fail(e).error == e`
- *   3. if `x.hasError` then `fail(x.error) == x`
+ *   1. `fromError(e).hasError`
+ *   2. `fromError(e).error == e`
+ *   3. if `x.hasError` then `fromError(x.error) == x`
  *   4. if `x.hasValue` then `x.toEither(_) == Right(x.value)`
  *
  * It does not claim the laws of a functor or a monad.
@@ -61,22 +61,25 @@ trait Lift[-F[_]] {
   /** What a failed `F` holds instead of a value; the same type as [[Unlift.Error]]. */
   type Error
 
-  /** The failed variant of `F[T]`: what [[fail]] builds. */
+  /** The failed variant of `F[T]`: what [[fromError]] builds. */
   type Failed[T] <: F[T] @uncheckedVariance
 
-  /** The wrapped variant of `F[T]`: what [[wrap]] builds. */
-  type Wrapped[T] <: F[T] @uncheckedVariance
+  /** The variant of `F[T]` that holds a value: what [[fromValue]] builds. */
+  type Valued[T] <: F[T] @uncheckedVariance
 
-  /** Wraps `a`. The result is never failed, unless `F` is [[Maybe]] and `a` is itself `null`. */
-  def wrap[T](a: T): Wrapped[T]
+  /**
+   * Builds the variant that holds `a`. The result is never failed, unless `F` is [[Maybe]] and `a` is itself
+   * `null`.
+   */
+  def fromValue[T](a: T): Valued[T]
 
-  /** The failed `F[T]` that holds `e`: `fail(e).error == e`. */
-  def fail[T](e: Error): Failed[T]
+  /** The failed `F[T]` that holds `e`: `fromError(e).error == e`. */
+  def fromError[T](e: Error): Failed[T]
 
 }
 
 /**
- * A [[Branch]] whose failed variant says nothing: `Option` and `Maybe`. The failed value is unique, so `fail`
+ * A [[Branch]] whose failed variant says nothing: `Option` and `Maybe`. The failed value is unique, so `fromError`
  * ignores its argument.
  */
 trait SingletonBranch[F[_]] extends Branch[F] {
@@ -85,7 +88,7 @@ trait SingletonBranch[F[_]] extends Branch[F] {
   /** The failed `F[T]`. */
   def empty[T]: Failed[T]
 
-  final def fail[T](e: Null): Failed[T] = empty
+  final def fromError[T](e: Null): Failed[T] = empty
 }
 
 object Branch:
@@ -102,8 +105,8 @@ object Branch:
 
   given optionBranch: SingletonBranch[Option]:
     type Failed[T] = None.type
-    type Wrapped[T] = Some[T]
-    def wrap[T](a: T): Some[T] = Some(a)
+    type Valued[T] = Some[T]
+    def fromValue[T](a: T): Some[T] = Some(a)
     def empty[T]: None.type = None
 
     def value[A](elem: Option[A]): A = elem.get
@@ -114,9 +117,9 @@ object Branch:
   given eitherBranch: [L] => Branch[[R] =>> Either[L, R]]:
     type Error = L
     type Failed[T] = Left[L, T]
-    type Wrapped[T] = Right[L, T]
-    def wrap[T](a: T): Right[L, T] = Right(a)
-    def fail[T](e: L): Left[L, T] = Left(e)
+    type Valued[T] = Right[L, T]
+    def fromValue[T](a: T): Right[L, T] = Right(a)
+    def fromError[T](e: L): Left[L, T] = Left(e)
 
     def value[R](elem: Either[L, R]): R = elem.getOrElse(throw NoSuchElementException("value on Left"))
     def hasValue[R](elem: Either[L, R]): Boolean = elem.isRight
@@ -125,8 +128,8 @@ object Branch:
 
   given maybeBranch: SingletonBranch[Maybe]:
     type Failed[T] = Null
-    type Wrapped[T] = T
-    def wrap[T](a: T): T = a
+    type Valued[T] = T
+    def fromValue[T](a: T): T = a
     def empty[T]: Null = null
 
     def value[A](elem: Maybe[A]): A = elem.asInstanceOf[A]
@@ -137,9 +140,9 @@ object Branch:
   given tryBranch: Branch[Try]:
     type Error = Throwable
     type Failed[T] = Failure[T]
-    type Wrapped[T] = Success[T]
-    def wrap[T](a: T): Success[T] = Success(a)
-    def fail[T](e: Throwable): Failure[T] = Failure(e)
+    type Valued[T] = Success[T]
+    def fromValue[T](a: T): Success[T] = Success(a)
+    def fromError[T](e: Throwable): Failure[T] = Failure(e)
 
     def value[A](elem: Try[A]): A = elem.get
     def hasValue[A](elem: Try[A]): Boolean = elem.isSuccess
