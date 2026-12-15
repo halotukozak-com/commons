@@ -17,9 +17,9 @@ given [C, E] => Partial[[V] =>> Outcome[C, E, V]]:
   def error[A](elem: Outcome[C, E, A]): ::[E] = elem match
     case Outcome.Bad(_, errors, _) => errors
     case _ => throw NoSuchElementException("error on Ok")
-  def recovered[A](elem: Outcome[C, E, A]): Option[A] = elem match
-    case Outcome.Bad(_, _, value) => value
-    case _ => None
+  def recovered[A](elem: Outcome[C, E, A]): Maybe[A] = elem match
+    case Outcome.Bad(_, _, Some(value)) => value
+    case _ => null
 
 class PartialTest extends munit.FunSuite:
   private val partial = summon[Partial[[V] =>> Outcome[Unit, String, V]]]
@@ -33,17 +33,17 @@ class PartialTest extends munit.FunSuite:
   }
 
   test("recovered is the value of a failed container, if it has one") {
-    assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), Some(1))), Some(1))
-    assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), None)), None)
-    assertEquals(partial.recovered(Outcome.Ok((), 1)), None)
+    assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), Some(1))), 1)
+    assertEquals(partial.recovered(Outcome.Bad((), ::("x", Nil), None)), null)
+    assertEquals(partial.recovered(Outcome.Ok((), 1)), null)
   }
 
   test("an Ior is failed unless it is Right, and recovers the value of Both") {
     assertEquals(ior.isFailed(Ior.Right(1)), false)
     assertEquals(ior.isFailed(Ior.Left("x")), true)
     assertEquals(ior.isFailed(Ior.Both("x", 1)), true)
-    assertEquals(ior.recovered(Ior.Both("x", 1)), Some(1))
-    assertEquals(ior.recovered(Ior.Left("x")), None)
+    assertEquals(ior.recovered(Ior.Both("x", 1)), 1)
+    assertEquals(ior.recovered(Ior.Left("x")), null)
     assertEquals(ior.error(Ior.Both("x", 1)), "x")
   }
 
