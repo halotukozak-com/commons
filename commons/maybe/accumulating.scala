@@ -34,6 +34,10 @@ private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Lab
  * Runs `block`, in which `!!` on a container that failed but still holds a value notes the error and goes on with the
  * value. Returns `Right` if nothing was noted, `Both` if errors were noted along the way, and `Left` if the block
  * raised, with the errors noted so far first. A container without a value raises, as in any other scope.
+ *
+ * The result is an [[Ior]], which has an [[Unlift]] instance, so `toOption`, `toEither` and `!!` work on it.
+ *
+ * Like every [[Raise]], the scope is not thread-safe: call `!!` on the thread that opened it.
  */
 def accumulating[E: Combine, A](block: Raise[E] ?=> A): Ior[E, A] =
   boundary[Ior[E, A]]:
