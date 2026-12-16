@@ -67,6 +67,12 @@ class AccumulatingTest extends munit.FunSuite:
     assertEquals(result, Ior.Both(::(3, Nil), 7))
   }
 
+  test("a scope over Unit only remembers that something was noted") {
+    val result = accumulating[Unit, Int]:
+      summon[Accumulating[Unit]].recover((), 1) + summon[Accumulating[Unit]].recover((), 2)
+    assertEquals(result, Ior.Both((), 3))
+  }
+
   test("Combine concatenates lists, vectors and sets, and a set drops the duplicates") {
     assertEquals(summon[Combine[List[Int]]](List(1, 2), List(2, 3)), List(1, 2, 2, 3))
     assertEquals(summon[Combine[Vector[Int]]](Vector(1), Vector(2)), Vector(1, 2))

@@ -13,6 +13,9 @@ import scala.util.boundary.Label
 trait Combine[E] extends ((E, E) -> E)
 
 object Combine:
+  /** For a scope that only remembers that something failed, e.g. when each error is handled where it happens. */
+  given unit: Combine[Unit] = (_, _) => ()
+
   /** A non-empty list stays non-empty, so it is not covered by the instance for collections. */
   given nonEmptyList: [A] => Combine[::[A]] = (first, second) => ::(first.head, first.tail ::: second)
 
