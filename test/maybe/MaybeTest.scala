@@ -549,7 +549,7 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(maybe { catchToNull[Throwable](raise()); "reached" }, null)
     assertEquals(option { catchToNull[Throwable](raise()); "reached" }, None)
     assertEquals(either[String, Int] { catchToNull[Throwable](raise("outer")); 1 }, Left("outer"))
-    assertEquals(either[String, Int] { catchToNull[Exception](raise("outer")) ?: 0 }, Left("outer"))
+    assertEquals(either[String, Int](catchToNull[Exception](raise("outer")) ?: 0), Left("outer"))
   }
 
   test("catchToNull: a raise inside it does not leave the block's value behind") {
