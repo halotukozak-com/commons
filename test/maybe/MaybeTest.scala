@@ -2,11 +2,12 @@ package halotukozak.commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
-
 import halotukozak.commons.Branch.*
 
 import scala.util.Try
 import halotukozak.commons.raise.*
+
+import scala.compiletime.testing.typeChecks
 
 // 1:1 port of Arrow's `NullableSpec` (arrow-core, commonTest/arrow/core/raise/NullableSpec.kt).
 //
@@ -22,6 +23,9 @@ import halotukozak.commons.raise.*
 // so every property is expressed as a fixed sample table instead.
 /** Looks like a container, but has no `Branch` instance. */
 private final case class UnwrappableBox[A](value: A)
+
+/** A top-level class: a type test for a local one cannot be checked at runtime. */
+private final class CustomException extends RuntimeException
 
 class MaybeTest extends munit.FunSuite:
 
@@ -448,33 +452,152 @@ class MaybeTest extends munit.FunSuite:
   // `Int | Null`, so a catch-all instance for `A | Null` matches anything unless it checks for `Null` itself.
 
   test("!! compiles for what it can unwrap") {
-    assert(compiletime.testing.typeChecks("""option { (null: Maybe[String]).!! }"""))
-    assert(compiletime.testing.typeChecks("""option { Option("a").!! }"""))
-    assert(compiletime.testing.typeChecks("""either[String, Int] { (Right(1): Either[String, Int]).!! }"""))
-    assert(compiletime.testing.typeChecks("""option { scala.util.Try(1).!! }"""))
+    assert(typeChecks("""option { (null: Maybe[String]).!! }"""))
+    assert(typeChecks("""option { Option("a").!! }"""))
+    assert(typeChecks("""either[String, Int] { (Right(1): Either[String, Int]).!! }"""))
+    assert(typeChecks("""option { scala.util.Try(1).!! }"""))
   }
 
   test("!! does not compile for a primitive") {
-    assert(!compiletime.testing.typeChecks("""option { 5.!! }"""))
+    assert(!typeChecks("""option { 5.!! }"""))
   }
 
   test("!! does not compile for a reference type that does not include Null") {
-    assert(!compiletime.testing.typeChecks("""option { "a".!! }"""))
-    assert(!compiletime.testing.typeChecks("""option { List(1).!! }"""))
+    assert(!typeChecks("""option { "a".!! }"""))
+    assert(!typeChecks("""option { List(1).!! }"""))
   }
 
   test("!! does not compile for a container without a Branch instance") {
-    assert(!compiletime.testing.typeChecks("""option { scala.concurrent.Future.successful(1).!! }"""))
-    assert(!compiletime.testing.typeChecks("""option { UnwrappableBox(1).!! }"""))
+    assert(!typeChecks("""option { scala.concurrent.Future.successful(1).!! }"""))
+    assert(!typeChecks("""option { UnwrappableBox(1).!! }"""))
   }
 
   test("bindAll does not compile for elements that cannot be unwrapped") {
-    assert(!compiletime.testing.typeChecks("""option { List(1, 2).bindAll }"""))
-    assert(!compiletime.testing.typeChecks("""option { List(UnwrappableBox(1)).bindAll }"""))
+    assert(!typeChecks("""option { List(1, 2).bindAll }"""))
+    assert(!typeChecks("""option { List(UnwrappableBox(1)).bindAll }"""))
   }
 
   test("bindAll on lazy collections checks every element inside the scope") {
     assertEquals(option(LazyList(Some(1), None).bindAll), None)
     assertEquals(option(List(Some(1), None).view.bindAll), None)
     assertEquals(option(LazyList(Some(1), Some(2)).bindAll).map(_.toList), Some(List(1, 2)))
+  }
+
+  // --- catchToNull ---
+
+  test("catchToNull: result when nothing is thrown") {
+    for i <- ints do assertEquals(catchToNull[Exception](i), i)
+  }
+
+  test("catchToNull: null when a T is thrown") {
+    assertEquals(catchToNull[NumberFormatException]("x".toInt), null)
+    assertEquals(catchToNull[IllegalStateException](throwing[Int]()), null)
+  }
+
+  test("catchToNull: the result type is inferred and nullable") {
+    val parsed: Maybe[Int] = catchToNull[NumberFormatException]("42".toInt)
+    assertEquals(parsed, 42)
+    val name: Maybe[String] = catchToNull[RuntimeException](throwing[String]())
+    assertEquals(name, null)
+  }
+
+  test("catchToNull: subclasses of T are caught") {
+    assertEquals(catchToNull[IllegalArgumentException]("x".toInt), null) // NumberFormatException <: IAE
+    assertEquals(catchToNull[RuntimeException](throwing[Int](UnsupportedOperationException())), null)
+    assertEquals(catchToNull[Throwable](throwing[Int](Exception())), null)
+  }
+
+  test("catchToNull: other throwables propagate") {
+    intercept[NumberFormatException](catchToNull[IllegalStateException]("x".toInt))
+    intercept[IllegalStateException](catchToNull[NumberFormatException](throwing[Int]()))
+    intercept[Exception](catchToNull[RuntimeException](throwing[Int](Exception("checked"))))
+  }
+
+  test("catchToNull: a supertype of the thrown exception does not narrow") {
+    intercept[IllegalArgumentException](catchToNull[NumberFormatException](throwing[Int](IllegalArgumentException())))
+  }
+
+  test("catchToNull: fatal errors are not caught, even with T = Throwable") {
+    // munit's `intercept` cannot be used here: it does not hand a `VirtualMachineError` back
+    def propagated(thrown: Throwable): Boolean =
+      try
+        catchToNull[Throwable](throwing[Int](thrown))
+        false
+      catch case caught: Throwable => caught eq thrown
+    assert(propagated(StackOverflowError()))
+    assert(propagated(OutOfMemoryError()))
+    assert(propagated(InterruptedException()))
+    assert(propagated(new scala.util.control.ControlThrowable {}))
+  }
+
+  test("catchToNull: block is evaluated exactly once") {
+    var calls = 0
+    assertEquals(catchToNull[Exception] { calls += 1; calls }, 1)
+    assertEquals(calls, 1)
+    assertEquals(catchToNull[Exception] { calls += 1; throwing[Int]() }, null)
+    assertEquals(calls, 2)
+  }
+
+  test("catchToNull: block is by-name and runs inside the handler") {
+    var ran = false
+    val result = catchToNull[IllegalStateException] { ran = true; throwing[Int]() }
+    assert(ran)
+    assertEquals(result, null)
+  }
+
+  test("catchToNull: a raise of an enclosing scope passes through") {
+    assertEquals(maybe { catchToNull[Throwable](raise()); "reached" }, null)
+    assertEquals(option { catchToNull[Throwable](raise()); "reached" }, None)
+    assertEquals(either[String, Int] { catchToNull[Throwable](raise("outer")); 1 }, Left("outer"))
+    assertEquals(either[String, Int] { catchToNull[Exception](raise("outer")) ?: 0 }, Left("outer"))
+  }
+
+  test("catchToNull: a raise inside it does not leave the block's value behind") {
+    var after = false
+    assertEquals(maybe { catchToNull[Throwable] { raise(); 1 }; after = true; 2 }, null)
+    assert(!after)
+  }
+
+  test("catchToNull: composes with elvis, safe call and `!!`") {
+    assertEquals(catchToNull[NumberFormatException]("x".toInt) ?: -1, -1)
+    assertEquals(catchToNull[NumberFormatException]("7".toInt) ?: -1, 7)
+    assertEquals(catchToNull[NumberFormatException]("7".toInt) ?> (_ + 1), 8)
+    assertEquals(maybe(catchToNull[NumberFormatException]("x".toInt).!!), null)
+    assertEquals(maybe(catchToNull[NumberFormatException]("5".toInt).!! * 2), 10)
+  }
+
+  test("catchToNull: a null result is indistinguishable from a caught exception") {
+    assertEquals(catchToNull[Exception](null: Maybe[String]), null)
+  }
+
+  test("catchToNull: nested, the inner one decides") {
+    val result = catchToNull[IllegalStateException] {
+      catchToNull[NumberFormatException]("x".toInt)
+      throwing[Int]()
+    }
+    assertEquals(result, null)
+    intercept[NumberFormatException] {
+      catchToNull[IllegalStateException](catchToNull[IllegalStateException]("x".toInt))
+    }
+  }
+
+  test("catchToNull: custom exception types") {
+    assertEquals(catchToNull[CustomException](throwing[Int](CustomException())), null)
+    intercept[RuntimeException](catchToNull[CustomException](throwing[Int](RuntimeException())))
+  }
+
+  test("catchToNull: an exception thrown by the catch path itself is not swallowed") {
+    // the result of the handler is `null`, so nothing after it can throw inside the library
+    assertEquals(catchToNull[Exception](throwing[Int]()) ?: 9, 9)
+  }
+
+  test("catchToNull does not compile for a type that is not a Throwable") {
+    assert(!typeChecks("""catchToNull[String](1)"""))
+    assert(!typeChecks("""catchToNull[Int](1)"""))
+    assert(typeChecks("""catchToNull[Exception](1)"""))
+  }
+
+  test("catchToNull: the result is Maybe, not the bare type") {
+    assert(!typeChecks("""val x: Int = catchToNull[Exception](1)"""))
+    assert(typeChecks("""val x: Maybe[Int] = catchToNull[Exception](1)"""))
   }
