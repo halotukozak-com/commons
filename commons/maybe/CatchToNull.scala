@@ -8,7 +8,7 @@ import scala.util.control.NonFatal
 opaque type CatchToNull[T <: Throwable] = Null
 
 /** The second step of [[catchToNull]]: fixes the exception type `T`, leaves the result type to be inferred. */
-extension [T <: Throwable](c: CatchToNull[T])
+extension [T <: Throwable](c: CatchToNull[T]) {
 
   /**
    * Runs `block`, returning `null` if it throws a non-fatal exception that is a `T`. Any other throwable propagates.
@@ -21,6 +21,7 @@ extension [T <: Throwable](c: CatchToNull[T])
       // `boundary.Break` is not a `ControlThrowable`, so `NonFatal` would swallow an outer scope's raise
       case break: boundary.Break[?] => throw break
       case NonFatal(_: T) => null
+}
 
 /** `catchToNull[IOException](read())` is `read()`'s result, or `null` if it throws an `IOException`. */
 inline def catchToNull[T <: Throwable]: CatchToNull[T] = null
