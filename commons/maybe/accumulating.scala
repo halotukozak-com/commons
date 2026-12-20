@@ -44,7 +44,7 @@ private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Lab
 
   def raise(e: E): Nothing = boundary.break(Ior.Left(noted.foldRight(e)(combine)))
 
-  override def raiseOrKeep[B](e: E, value: B): B =
+  override private[commons] def raiseWithValue[B](e: E, value: B): B =
     noted += e
     value
 
