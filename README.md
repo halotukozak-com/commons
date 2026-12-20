@@ -106,6 +106,7 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   built on `scala.util.boundary`, plus `ensure` / `assume` guards. `recover` and `withError` take the error type first and
   infer the rest, like `catchToNull`: `recover[ReadFailure](Json.read[T](s))(_ => null)` and
   `withError[WriteFailure](_ => AppError.Internal)(Json.write(x))`.
+  `recoverToNull[ReadFailure](Json.read[T](s))` is the value, or `null` if the block raises.
   `catchToRaise[IOException](_ => AppError.Unavailable)(send())` turns a thrown exception into a raised error.
 - `!!` unwraps a `Maybe`, `Option`, `Either` or `Try` inside a scope, raising the failed case;
   `bindAll` does the same for a whole collection, map or iterator.
