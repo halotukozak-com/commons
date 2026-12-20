@@ -1,3 +1,4 @@
+//> using target.platform jvm, native
 package halotukozak.commons.atomic
 
 import java.util.concurrent.atomic.AtomicReferenceArray as JRefArray
