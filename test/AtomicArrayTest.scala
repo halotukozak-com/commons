@@ -1,4 +1,3 @@
-//> using target.platform jvm, native
 package halotukozak.commons
 
 import halotukozak.commons.atomic.*

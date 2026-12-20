@@ -1,4 +1,3 @@
-//> using target.platform jvm, native
 package halotukozak.commons.atomic
 
 import scala.language.experimental.{captureChecking, separationChecking}

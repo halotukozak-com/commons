@@ -1,7 +1,5 @@
-//> using target.platform jvm, native
 package halotukozak.commons.atomic
 
-import java.util.concurrent.atomic.AtomicLongArray as JLongArray
 import scala.reflect.Typeable
 
 opaque type AtomicLongArray <: AtomicArray[Long] = JLongArray & AtomicArray[Long]

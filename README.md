@@ -159,7 +159,7 @@ gives `AtomicLongArray`, anything else `AtomicRefArray[A]`. The array is copied.
 `set(i, v)`, `compareAndSet(i, expect, update)`, `transform(i)(f)`, and `add(i, delta)` for the numeric ones).
 There is no `array(i)` or `array(i) = v`, because `array(i) += 1` would compile to a read followed by a write, which is
 not atomic. `AtomicIntArray(n)` and `AtomicLongArray(n)` make an array of `n` zeros.
-The array types exist on the JVM and Scala Native only, because the Scala.js javalib has no atomic array classes.
+On Scala.js, which has no atomic array classes and runs on one thread, they are backed by plain arrays.
 
 ```scala
 val counts = AtomicArray(Array(0, 0, 0))

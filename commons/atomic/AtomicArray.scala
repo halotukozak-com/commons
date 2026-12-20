@@ -1,4 +1,3 @@
-//> using target.platform jvm, native
 package halotukozak.commons.atomic
 
 // Capture checking is off in this file: the factories hand an `Array` to the companions of the specialized types, which

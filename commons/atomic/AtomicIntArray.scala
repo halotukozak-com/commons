@@ -1,7 +1,5 @@
-//> using target.platform jvm, native
 package halotukozak.commons.atomic
 
-import java.util.concurrent.atomic.AtomicIntegerArray as JIntArray
 import scala.reflect.Typeable
 
 opaque type AtomicIntArray <: AtomicArray[Int] = JIntArray & AtomicArray[Int]
