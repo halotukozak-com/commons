@@ -303,6 +303,10 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(recover[String](1)(_ => fail("handler must not run")), 1)
   }
 
+  test("recover: a null result passes through") {
+    assertEquals(recover[String](null: String | Null)(_ => "handled"), null)
+  }
+
   test("recover: the handler runs after the block has been left") {
     val log = scala.collection.mutable.ListBuffer.empty[String]
     recover[String] {
