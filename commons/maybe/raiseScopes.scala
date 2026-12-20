@@ -20,21 +20,21 @@ inline def either[L, R](inline block: Raise[L] ?=> R): Either[L, R] =
   boundary[Either[L, R]]:
     Right(block(using BoundaryRaise[L, Either[L, R]](Left(_))))
 
-/** How [[recover]] carries a raised error out of its block; a `block` cannot produce one itself. */
-private[raise] final class Raised[E](val error: E)
-
 opaque type Recover[E] = Null
 
 /** The second step of [[recover]]: fixes the error type `E`, leaves the result type to be inferred. */
 object Recover {
+
+  /** How [[recover]] carries a raised error out of its block; a `block` cannot produce one itself. */
+  private[raise] final class Raised[E](val error: E)
+
   extension [E](c: Recover[E]) {
 
     /** Runs `block`; if it raises, the error is handed to `handler` and its result is used instead. */
     inline def apply[A](inline block: Raise[E] ?=> A)(inline handler: E => A): A =
-      // only a raised error is wrapped, so success allocates nothing; `handler` runs after `block` has been left
-      boundary[A | Raised[E]](block(using BoundaryRaise[E, A | Raised[E]](Raised(_)))) match
-        case raised: Raised[E] @unchecked => handler(raised.error)
-        case value => value.asInstanceOf[A]
+      boundary[A | Raised[E]](block(using BoundaryRaise[E, A | Raised[E]](new Raised(_)))) match
+        case raised: Raised[E] => handler(raised.error)
+        case value: A => value
   }
 }
 
