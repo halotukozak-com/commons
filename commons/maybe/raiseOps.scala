@@ -18,7 +18,7 @@ inline def ensure[E: Raise](inline predicate: Boolean)(inline error: E): Unit =
 extension [F[_]: Unlift as unlift, V](x: F[V])
   inline def !!(using raise: Raise[unlift.Error]): V =
     if !unlift.hasError(x) then unlift.value(x)
-    else if unlift.hasValue(x) then raise.recover(unlift.error(x), unlift.value(x))
+    else if unlift.hasValue(x) then raise.raiseWithValue(unlift.error(x), unlift.value(x))
     else raise.raise(unlift.error(x))
 
 extension [X](x: X)

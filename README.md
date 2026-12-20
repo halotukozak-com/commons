@@ -107,6 +107,7 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   infer the rest, like `catchToNull`: `recover[ReadFailure](Json.read[T](s))(_ => null)` and
   `withError[WriteFailure](_ => AppError.Internal)(Json.write(x))`.
   `recoverToNull[ReadFailure](Json.read[T](s))` is the value, or `null` if the block raises.
+  `catchToRaise[IOException](_ => AppError.Unavailable)(send())` turns a thrown exception into a raised error.
 - `!!` unwraps a `Maybe`, `Option`, `Either` or `Try` inside a scope, raising the failed case;
   `bindAll` does the same for a whole collection, map or iterator.
 - `Unlift[F]` — the typeclass behind `!!` and `bindAll`: a container that holds a value, an error, or both, and the
@@ -118,7 +119,7 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   both.
 - `accumulating { ... }` — a scope in which `!!` on a container that failed but still holds a value notes the error and
   goes on with the value, instead of raising. It returns an `Ior`: `Right`, `Both` (errors were noted) or `Left` (the
-  block raised); `Combine[E]` says how two errors become one (`::[A]` is built in). `Raise.recover` is what `!!` calls.
+  block raised); `Combine[E]` says how two errors become one (`::[A]` is built in).
   Inside the block, `Accumulating[E]` adds `hasErrors` and `abortOnErrors()`, which ends the block early with `Left` when
   an error was noted, e.g. before a step that depends on the ones before it.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
