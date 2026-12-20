@@ -32,4 +32,5 @@ private[raise] final class BoundarySingletonRaise[R](result: R)(using Label[R]) 
 
 private[raise] final class MappedRaise[E1, E2](outer: Raise[E2], transform: E1 -> E2) extends Raise[E1]:
   def raise(e: E1): Nothing = outer.raise(transform(e))
-  @publicInBinary override private[commons] def raiseWithValue[A](e: E1, value: A): A = outer.raiseWithValue(transform(e), value)
+  @publicInBinary override private[commons] def raiseWithValue[A](e: E1, value: A): A =
+    outer.raiseWithValue(transform(e), value)
