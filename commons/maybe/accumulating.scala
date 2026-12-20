@@ -6,6 +6,7 @@ import language.experimental.separationChecking
 
 import scala.collection.IterableOps
 import scala.collection.mutable.ArrayBuffer
+import scala.annotation.publicInBinary
 import scala.util.boundary
 import scala.util.boundary.Label
 
@@ -44,7 +45,7 @@ private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Lab
 
   def raise(e: E): Nothing = boundary.break(Ior.Left(noted.foldRight(e)(combine)))
 
-  override private[commons] def raiseWithValue[B](e: E, value: B): B =
+  @publicInBinary override private[commons] def raiseWithValue[B](e: E, value: B): B =
     noted += e
     value
 
