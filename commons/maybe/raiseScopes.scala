@@ -1,9 +1,7 @@
 package halotukozak.commons
 package raise
 
-import language.experimental.captureChecking
-import language.experimental.separationChecking
-
+import scala.language.experimental.{captureChecking, separationChecking}
 import scala.util.boundary
 import scala.util.control.NonFatal
 
@@ -22,21 +20,49 @@ inline def either[L, R](inline block: Raise[L] ?=> R): Either[L, R] =
   boundary[Either[L, R]]:
     Right(block(using BoundaryRaise[L, Either[L, R]](Left(_))))
 
-/** Runs `block`; if it raises, the error is handed to `handler` and its result is used instead. */
-inline def recover[E, A](inline block: Raise[E] ?=> A)(inline handler: E => A): A =
-  either[E, A](block) match
-    case Right(value) => value
-    case Left(error) => handler(error)
+opaque type Recover[E] = Null
 
-/** Runs `block`, mapping every error it raises with `transform` into the enclosing scope's error type. */
-inline def withError[E1, E2, A](
-  inline transform: E1 => E2,
-)(
-  inline block: Raise[E1] ?=> A,
-)(using
-  outer: Raise[E2],
-): A =
-  block(using MappedRaise(outer, transform))
+/** The second step of [[recover]]: fixes the error type `E`, leaves the result type to be inferred. */
+object Recover {
+
+  /** How [[recover]] carries a raised error out of its block; a `block` cannot produce one itself. */
+  private[raise] final class Raised[E](val error: E)
+
+  extension [E](c: Recover[E]) {
+
+    /** Runs `block`; if it raises, the error is handed to `handler` and its result is used instead. */
+    inline def apply[A](inline block: Raise[E] ?=> A)(inline handler: E => A): A =
+      boundary[A | Raised[E]](block(using BoundaryRaise[E, A | Raised[E]](new Raised(_)))) match
+        case raised: Raised[E] => handler(raised.error)
+        // not `case value: A`: that does not compile when `A` is `Nothing`, and it would reject a `null` result
+        case value => value.asInstanceOf[A]
+  }
+}
+
+/** `recover[ReadFailure](Json.read[T](s))(_ => null)` is the decoded value, or what the handler makes of the failure. */
+inline def recover[E]: Recover[E] = null
+
+opaque type WithError[E1] = Null
+
+/** The second step of [[withError]]: fixes the raised error type `E1`; the target error type is inferred. */
+object WithError {
+
+  extension [E1](c: WithError[E1]) {
+
+    /** Runs `block`, mapping every error it raises with `transform` into the enclosing scope's error type. */
+    inline def apply[E2, A](
+      inline transform: E1 => E2,
+    )(
+      inline block: Raise[E1] ?=> A,
+    )(using
+      outer: Raise[E2],
+    ): A =
+      block(using MappedRaise(outer, transform))
+  }
+}
+
+/** `withError[WriteFailure](_ => CoachError.Internal)(Json.write(in))` raises `CoachError.Internal` for a write failure. */
+inline def withError[E1]: WithError[E1] = null
 
 /**
  * Runs `block` and handles all three outcomes: a thrown (non-fatal) exception, a raised error, or a result.
