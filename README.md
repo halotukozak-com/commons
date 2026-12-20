@@ -134,6 +134,38 @@ val port: Int = either[String, Int] {
 }.getOrElse(8080)
 ```
 
+### Atomic
+
+`halotukozak.commons.atomic.Atomic(value)` is a thread-safe variable in the style of Monix. The static type of the type
+argument picks `AtomicInt`, `AtomicLong`, `AtomicBoolean` or `AtomicRef[A]`, all of them `Atomic[A]` and all opaque
+types over the Java atomics, so there is no wrapper object. Every one has `get`, `set`, `getAndSet`, `compareAndSet`,
+`value` / `value_=` (so `a.value = 3` works), and the inline `transform`, `getAndTransform`, `transformAndGet` and
+`transformAndExtract`, which take a function that may run more than once under contention. The numeric ones add `+=`,
+`-=`, `incrementAndGet`, `decrementAndGet`, `getAndIncrement` and `getAndDecrement`. `AtomicRef` compares by reference.
+`Atomic[Any](1)` is an `AtomicRef[Any]`, not an `AtomicInt`.
+
+```scala
+import halotukozak.commons.atomic.*
+
+val hits = Atomic(0)
+hits += 1
+
+val queue = Atomic(List("a", "b"))
+val head = queue.transformAndExtract(items => (items.headOption, items.drop(1)))
+```
+
+`AtomicArray(array)` does the same for the elements of an array: `Array[Int]` gives `AtomicIntArray`, `Array[Long]`
+gives `AtomicLongArray`, anything else `AtomicRefArray[A]`. The array is copied. Every operation takes an index (`get(i)`,
+`set(i, v)`, `compareAndSet(i, expect, update)`, `transform(i)(f)`, and `add(i, delta)` for the numeric ones).
+There is no `array(i)` or `array(i) = v`, because `array(i) += 1` would compile to a read followed by a write, which is
+not atomic. `AtomicIntArray(n)` and `AtomicLongArray(n)` make an array of `n` zeros.
+
+```scala
+val counts = AtomicArray(Array(0, 0, 0))
+counts.add(1, 5)
+counts.transform(2)(_ + 1)
+```
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
