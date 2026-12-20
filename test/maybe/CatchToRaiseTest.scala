@@ -1,7 +1,7 @@
 package halotukozak.commons
 
 import halotukozak.commons.raise.*
-import java.io.{FileNotFoundException, IOException}
+import java.io.{EOFException, IOException}
 
 class CatchToRaiseTest extends munit.FunSuite:
   test("a result passes through and transform does not run") {
@@ -12,8 +12,8 @@ class CatchToRaiseTest extends munit.FunSuite:
 
   test("a matching exception, subclasses included, is raised as transform's result") {
     val result = either[String, Int]:
-      catchToRaise[IOException](_.getClass.getSimpleName.nn)(throw FileNotFoundException("x"))
-    assertEquals(result, Left("FileNotFoundException"))
+      catchToRaise[IOException](_.getMessage.nn)(throw EOFException("cut short"))
+    assertEquals(result, Left("cut short"))
   }
 
   test("an exception of another type propagates") {
