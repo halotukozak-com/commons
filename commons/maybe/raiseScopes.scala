@@ -34,7 +34,8 @@ object Recover {
     inline def apply[A](inline block: Raise[E] ?=> A)(inline handler: E => A): A =
       boundary[A | Raised[E]](block(using BoundaryRaise[E, A | Raised[E]](new Raised(_)))) match
         case raised: Raised[E] => handler(raised.error)
-        case value: A => value
+        // not `case value: A`: that does not compile when `A` is `Nothing`, and it would reject a `null` result
+        case value => value.asInstanceOf[A]
   }
 }
 
