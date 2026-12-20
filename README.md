@@ -117,7 +117,7 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   both.
 - `accumulating { ... }` — a scope in which `!!` on a container that failed but still holds a value notes the error and
   goes on with the value, instead of raising. It returns an `Ior`: `Right`, `Both` (errors were noted) or `Left` (the
-  block raised); `Combine[E]` says how two errors become one (`::[A]` is built in). `Raise.recover` is what `!!` calls.
+  block raised); `Combine[E]` says how two errors become one (`::[A]` is built in). `Raise.raiseOrKeep` is what `!!` calls.
   Inside the block, `Accumulating[E]` adds `hasErrors` and `abortOnErrors()`, which ends the block early with `Left` when
   an error was noted, e.g. before a step that depends on the ones before it.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where

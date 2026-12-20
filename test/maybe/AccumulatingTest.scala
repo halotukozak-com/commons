@@ -69,7 +69,7 @@ class AccumulatingTest extends munit.FunSuite:
 
   test("a scope over Unit only remembers that something was noted") {
     val result = accumulating[Unit, Int]:
-      summon[Accumulating[Unit]].recover((), 1) + summon[Accumulating[Unit]].recover((), 2)
+      summon[Accumulating[Unit]].raiseOrKeep((), 1) + summon[Accumulating[Unit]].raiseOrKeep((), 2)
     assertEquals(result, Ior.Both((), 3))
   }
 
