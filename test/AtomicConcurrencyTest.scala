@@ -7,9 +7,11 @@ class AtomicConcurrencyTest extends munit.FunSuite:
   private val threads = 8
 
   private def parallel(body: => Unit): Unit =
-    val all = List.fill(threads)(Thread(() => body))
+    val failures = java.util.concurrent.ConcurrentLinkedQueue[Throwable]()
+    val all = List.fill(threads)(Thread(() => try body catch case e: Throwable => failures.add(e): Unit))
     all.foreach(_.start())
     all.foreach(_.join())
+    failures.forEach(e => throw e)
 
   test("+= is not lost under contention") {
     val int = Atomic(0)

@@ -1,20 +1,16 @@
 package halotukozak.commons.atomic
 
 import scala.reflect.Typeable
+import scala.runtime.ScalaRunTime
 
 opaque type AtomicRefArray[A] <: AtomicArray[A] = JRefArray[A] & AtomicArray[A]
 
 object AtomicRefArray {
-  // Copies element by element: `values` may be a primitive array (`Array[Boolean]` is a `boolean[]`), which cannot be
-  // cast to the `Object[]` the Java constructor takes.
-  def apply[A](values: Array[A]): AtomicRefArray[A] = {
-    val array = new JRefArray[A](values.length)
-    var index = 0
-    while index < values.length do
-      array.set(index, values(index))
-      index += 1
-    array.asInstanceOf[AtomicRefArray[A]]
-  }
+  // `values` may be a primitive array (`Array[Boolean]` is a `boolean[]`), which cannot be cast to the `Object[]` the
+  // constructor takes, so `toObjectArray` boxes it first.
+  def apply[A](values: Array[A]): AtomicRefArray[A] =
+    new JRefArray[A](ScalaRunTime.toObjectArray(values).asInstanceOf[Array[(Object & A) | Null]])
+      .asInstanceOf[AtomicRefArray[A]]
 
   given [T] => Typeable[AtomicRefArray[T]] = summon[Typeable[JRefArray[?]]].asInstanceOf[Typeable[AtomicRefArray[T]]]
 

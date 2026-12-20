@@ -18,7 +18,9 @@ transparent private[atomic] trait AtomicTransform {
       (next, next)
 
     /** Atomically computes a result and a new value from the current one, stores the value and returns the result. */
-    inline def transformAndExtract[B](inline f: A => (B, A)): B = {
+    // Not inline: inlined for `A = Double`, `current` would be a primitive that is boxed anew on every call, and a
+    // reference compare-and-set would never match the box it read.
+    def transformAndExtract[B](f: A => (B, A)): B = {
       var result: B = null.asInstanceOf[B]
       while {
         val current = Atomic.get(self)

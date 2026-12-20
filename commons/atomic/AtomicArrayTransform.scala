@@ -20,7 +20,8 @@ transparent private[atomic] trait AtomicArrayTransform {
     }
 
     /** Atomically computes a result and a new element from the current one, stores it and returns the result. */
-    inline def transformAndExtract[B](index: Int)(inline f: A => (B, A)): B = {
+    // Not inline, for the reason given on `AtomicTransform.transformAndExtract`.
+    def transformAndExtract[B](index: Int)(f: A => (B, A)): B = {
       var result: B = null.asInstanceOf[B]
       while {
         val current = AtomicArray.get(self)(index)
