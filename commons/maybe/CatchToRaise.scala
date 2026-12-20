@@ -23,7 +23,8 @@ object CatchToRaise {
       catch
         // `boundary.Break` is not a `ControlThrowable`, so `NonFatal` would swallow an outer scope's raise
         case break: boundary.Break[?] => throw break
-        case thrown: T if NonFatal(thrown) || thrown.isInstanceOf[InterruptedException] => outer.raise(transform(thrown))
+        case thrown: T if NonFatal(thrown) => outer.raise(transform(thrown))
+        case thrown: (T & InterruptedException) => outer.raise(transform(thrown))
   }
 }
 
