@@ -16,7 +16,7 @@ import scala.compiletime.testing.typeChecks
 //   bind()              -> !!                      (exists; Option and Either go through Branch)
 //   ensure(predicate)   -> assume(predicate)       (exists)
 //   ensureNotNull(x)    -> x.!!                    (exists; returns the value, as Scala has no smart-cast contracts)
-//   recover(block, f)   -> recover(block)(f)       (exists)
+//   recover(block, f)   -> recover[E](block)(f)    (exists; the error type is given, the result type inferred)
 //   raise(e)            -> raise(e)                (exists)
 //
 // Arrow uses kotest property testing (checkAll); munit has no equivalent in this project's deps,
@@ -189,7 +189,7 @@ class MaybeTest extends munit.FunSuite:
 
   test("recoverWorksAsExpected") {
     val result = maybe {
-      val one: Int = recover((null: Maybe[Int]).!!)(_ => 1)
+      val one: Int = recover[Any]((null: Maybe[Int]).!!)(_ => 1)
       val two = Option(2).!!
       one + two
     }
@@ -269,7 +269,7 @@ class MaybeTest extends munit.FunSuite:
 
   test("option: recoverWorksAsExpected") {
     val result = option {
-      val one: Int = recover(None.!!)(_ => 1)
+      val one: Int = recover[Any](None.!!)(_ => 1)
       val two = Some(2).!!
       one + two
     }
@@ -295,11 +295,34 @@ class MaybeTest extends munit.FunSuite:
     assertEquals(result, Right(1))
   }
 
+  test("recover: hands the raised error to the handler") {
+    assertEquals(recover[String](raise("four"))(_.length), 4)
+  }
+
+  test("recover: a result passes through and the handler does not run") {
+    assertEquals(recover[String](1)(_ => fail("handler must not run")), 1)
+  }
+
+  test("recover: the handler runs after the block has been left") {
+    val log = scala.collection.mutable.ListBuffer.empty[String]
+    recover[String] {
+      try raise("x")
+      finally log.append("finally"): Unit
+    }(_ => log.append("handler"): Unit)
+    assertEquals(log.toList, List("finally", "handler"))
+  }
+
+  test("recover: a raise from the handler reaches the enclosing scope") {
+    val result = either[Int, String]:
+      recover[String](raise("x"))(_.length).toString + recover[String](raise("x"))(_ => raise(7))
+    assertEquals(result, Left(7))
+  }
+
   // --- withError ---
 
   test("withError: maps the raised error") {
     val result = either[Int, Int] {
-      withError[String, Int, Int](_.length) {
+      withError[String](_.length) {
         raise("four")
       }
     }
@@ -308,19 +331,26 @@ class MaybeTest extends munit.FunSuite:
 
   test("withError: success passes through") {
     val result = either[Int, Int] {
-      withError[String, Int, Int](_.length)(1)
+      withError[String](_.length)(1)
     }
     assertEquals(result, Right(1))
   }
 
   test("withError: transform runs at the raise site, inside the block's handlers") {
     val result = either[Int, Int] {
-      withError[String, Int, Int](_.toInt) {
+      withError[String](_.toInt) {
         try raise("invalid")
         catch case _: NumberFormatException => 42
       }
     }
     assertEquals(result, Right(42))
+  }
+
+  test("withError: the target error type is inferred from the enclosing scope") {
+    val result = either[CharSequence, Int] {
+      withError[Int](n => s"code $n")(raise(5))
+    }
+    assertEquals(result, Left("code 5"))
   }
 
   // --- fold ---

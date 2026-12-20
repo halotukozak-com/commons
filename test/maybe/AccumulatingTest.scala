@@ -63,7 +63,7 @@ class AccumulatingTest extends munit.FunSuite:
 
   test("withError maps the errors of a recovered value into the enclosing accumulating scope") {
     val result = accumulating[::[Int], Int]:
-      withError[::[String], ::[Int], Int](es => ::(es.head.length, Nil))(recovered(7, "abc").!!)
+      withError[::[String]](es => ::(es.head.length, Nil))(recovered(7, "abc").!!)
     assertEquals(result, Ior.Both(::(3, Nil), 7))
   }
 
@@ -86,6 +86,6 @@ class AccumulatingTest extends munit.FunSuite:
 
   test("accumulating collects the errors of a collection type") {
     val result = accumulating[Vector[String], Int]:
-      withError[::[String], Vector[String], Int](es => es.toVector)(recovered(1, "a").!! + recovered(2, "b").!!)
+      withError[::[String]](es => es.toVector)(recovered(1, "a").!! + recovered(2, "b").!!)
     assertEquals(result, Ior.Both(Vector("a", "b"), 3))
   }

@@ -46,7 +46,7 @@ class RaiseCaptureTest extends munit.FunSuite:
 
   test("catchToNull around a raise compiles"):
     val errors = compile(
-      """import halotukozak.commons.{catchToNull, apply}
+      """import halotukozak.commons.catchToNull
         |def ok: Option[Int] = option { catchToNull[NumberFormatException]("x".toInt); raise(); 1 }
         |def okEither: Either[String, Int] = either { catchToNull[RuntimeException](raise("boom")); 1 }""".stripMargin,
     )
@@ -54,7 +54,7 @@ class RaiseCaptureTest extends munit.FunSuite:
 
   test("catchToNull infers the result type and keeps it nullable"):
     val errors = compile(
-      """import halotukozak.commons.{catchToNull, apply, Maybe}
+      """import halotukozak.commons.{catchToNull, Maybe}
         |def ok: Maybe[Int] = catchToNull[NumberFormatException]("1".toInt)
         |def bad: Int = catchToNull[NumberFormatException]("1".toInt)""".stripMargin,
     )
@@ -62,14 +62,14 @@ class RaiseCaptureTest extends munit.FunSuite:
 
   test("a raise cannot escape through catchToNull in a closure"):
     val errors = compile(
-      """import halotukozak.commons.{catchToNull, apply}
+      """import halotukozak.commons.catchToNull
         |def leak: Option[() -> Nothing] = option { catchToNull[RuntimeException](() => raise()) }""".stripMargin,
     )
     assert(errors.exists(_.message.contains("cannot flow into capture set")), errors.map(_.message))
 
   test("catchToNull rejects a type that is not a Throwable"):
     val errors = compile(
-      """import halotukozak.commons.{catchToNull, apply}
+      """import halotukozak.commons.catchToNull
         |def bad = catchToNull[String](1)""".stripMargin,
     )
     assert(errors.nonEmpty)
