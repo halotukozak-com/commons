@@ -1,5 +1,7 @@
 package halotukozak.commons.atomic
 
+import scala.language.experimental.{captureChecking, separationChecking}
+
 import scala.reflect.Typeable
 
 import java.util.concurrent.atomic.AtomicLong as JLong

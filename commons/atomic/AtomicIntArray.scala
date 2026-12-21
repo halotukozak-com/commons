@@ -1,12 +1,14 @@
 package halotukozak.commons.atomic
 
+import scala.language.experimental.{captureChecking, separationChecking}
+
 import scala.reflect.Typeable
 
 opaque type AtomicIntArray <: AtomicArray[Int] = JIntArray & AtomicArray[Int]
 
 object AtomicIntArray {
   def apply(length: Int): AtomicIntArray = new JIntArray(length).asInstanceOf[AtomicIntArray]
-  def apply(values: Array[Int]): AtomicIntArray = new JIntArray(values).asInstanceOf[AtomicIntArray]
+  def apply(values: Array[Int]^{}): AtomicIntArray = new JIntArray(values).asInstanceOf[AtomicIntArray]
 
   given Typeable[AtomicIntArray] = summon[Typeable[JIntArray]].asInstanceOf[Typeable[AtomicIntArray]]
 

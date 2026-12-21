@@ -1,7 +1,6 @@
 package halotukozak.commons.atomic
 
-// Capture checking is off in this file: the factories hand an `Array` to the companions of the specialized types, which
-// are not capture-checked either, and the checker rejects that (`values.rd` cannot flow into capture set `{}`).
+import scala.language.experimental.{captureChecking, separationChecking}
 
 /**
  * A fixed-size array whose elements are updated atomically. `AtomicArray(array)` picks the implementation from the
