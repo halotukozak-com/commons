@@ -8,7 +8,7 @@ opaque type AtomicIntArray <: AtomicArray[Int] = JIntArray & AtomicArray[Int]
 
 object AtomicIntArray {
   def apply(length: Int): AtomicIntArray = new JIntArray(length).asInstanceOf[AtomicIntArray]
-  def apply(values: Array[Int]): AtomicIntArray = new JIntArray(caps.freeze(values.clone)).asInstanceOf[AtomicIntArray]
+  def apply(values: Array[Int]^{}): AtomicIntArray = new JIntArray(values).asInstanceOf[AtomicIntArray]
 
   given Typeable[AtomicIntArray] = summon[Typeable[JIntArray]].asInstanceOf[Typeable[AtomicIntArray]]
 
