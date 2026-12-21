@@ -1,6 +1,6 @@
 package halotukozak.commons.atomic
 
-import scala.reflect.Typeable
+import scala.reflect.{TypeTest, Typeable}
 import scala.runtime.ScalaRunTime
 
 opaque type AtomicRefArray[A] <: AtomicArray[A] = JRefArray[A] & AtomicArray[A]
@@ -12,7 +12,8 @@ object AtomicRefArray {
     new JRefArray[A](ScalaRunTime.toObjectArray(values).asInstanceOf[Array[(Object & A) | Null]])
       .asInstanceOf[AtomicRefArray[A]]
 
-  given [T] => Typeable[AtomicRefArray[T]] = summon[Typeable[JRefArray[?]]].asInstanceOf[Typeable[AtomicRefArray[T]]]
+  given [T] => TypeTest[AtomicArray[T], AtomicRefArray[T]] =
+    summon[Typeable[JRefArray[?]]].asInstanceOf[TypeTest[AtomicArray[T], AtomicRefArray[T]]]
 
   extension [A](self: AtomicRefArray[A]) {
     def length: Int = self.length

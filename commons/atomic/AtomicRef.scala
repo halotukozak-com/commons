@@ -1,7 +1,7 @@
 package halotukozak.commons.atomic
 
 import java.util.concurrent.atomic.AtomicReference as JRef
-import scala.reflect.Typeable
+import scala.reflect.{TypeTest, Typeable}
 
 opaque type AtomicRef[A] <: Atomic[A] = JRef[A] & Atomic[A]
 
@@ -10,7 +10,8 @@ object AtomicRef {
 
   def unapply[T](atom: AtomicRef[T]): Option[T] = Some(atom.asInstanceOf[JRef[T]].get)
 
-  given [T] => Typeable[AtomicRef[T]] = summon[Typeable[JRef[?]]].asInstanceOf[Typeable[AtomicRef[T]]]
+  given [T] => TypeTest[Atomic[T], AtomicRef[T]] =
+    summon[Typeable[JRef[?]]].asInstanceOf[TypeTest[Atomic[T], AtomicRef[T]]]
 
   extension [A](self: AtomicRef[A]) {
     def get: A = self.get
