@@ -106,3 +106,74 @@ class OrNullTest extends munit.FunSuite:
       assert(values.minOrNull.nn.isNaN, values)
     }
   }
+
+  test("indices are null where the stdlib gives -1") {
+    assertEquals(numbers.indexOfOrNull(1), 1)
+    assertEquals(numbers.lastIndexOfOrNull(1), 3)
+    assertEquals(numbers.indexWhereOrNull(_ > 3), 2)
+    assertEquals(numbers.lastIndexWhereOrNull(_ > 3), 4)
+    assertNull(numbers.indexOfOrNull(9))
+    assertNull(numbers.lastIndexOfOrNull(9))
+    assertNull(numbers.indexWhereOrNull(_ > 9))
+    assertNull(numbers.lastIndexWhereOrNull(_ > 9))
+  }
+
+  test("arrays") {
+    val array = Array(3, 1, 4, 1)
+    val none = Array.empty[Int]
+    assertEquals(array.headOrNull, 3)
+    assertEquals(array.lastOrNull, 1)
+    assertEquals(array.findOrNull(_ > 3), 4)
+    assertEquals(array.findLastOrNull(_ < 4), 1)
+    assertEquals(array.collectFirstOrNull { case n if n > 3 => n * 10 }, 40)
+    assertEquals(array.getOrNull(2), 4)
+    assertEquals(array.indexOfOrNull(1), 1)
+    assertEquals(array.lastIndexOfOrNull(1), 3)
+    assertEquals(array.indexWhereOrNull(_ > 3), 2)
+    assertEquals(array.lastIndexWhereOrNull(_ > 3), 2)
+    assertNull(none.headOrNull)
+    assertNull(none.lastOrNull)
+    assertNull(array.getOrNull(4))
+    assertNull(array.indexOfOrNull(9))
+  }
+
+  test("strings") {
+    val text = "abcab"
+    assertEquals(text.headOrNull, 'a')
+    assertEquals(text.lastOrNull, 'b')
+    assertEquals(text.findOrNull(_ > 'a'), 'b')
+    assertEquals(text.getOrNull(2), 'c')
+    assertEquals(text.indexOfOrNull('b'), 1)
+    assertEquals(text.indexOfOrNull("ca"), 2)
+    assertEquals(text.lastIndexOfOrNull('a'), 3)
+    assertEquals(text.lastIndexOfOrNull("ab"), 3)
+    assertEquals(text.indexWhereOrNull(_ == 'c'), 2)
+    assertEquals(text.lastIndexWhereOrNull(_ == 'a'), 3)
+    assertNull("".headOrNull)
+    assertNull("".lastOrNull)
+    assertNull(text.getOrNull(-1))
+    assertNull(text.indexOfOrNull('z'))
+    assertNull(text.lastIndexOfOrNull("zz"))
+  }
+
+  test("parsing a string gives null where the stdlib gives None") {
+    assertEquals("true".toBooleanOrNull, true)
+    assertEquals("1".toByteOrNull, 1.toByte)
+    assertEquals("2".toShortOrNull, 2.toShort)
+    assertEquals("3".toIntOrNull, 3)
+    assertEquals("4".toLongOrNull, 4L)
+    assertEquals("1.5".toFloatOrNull, 1.5f)
+    assertEquals("2.5".toDoubleOrNull, 2.5)
+    assertNull("yes".toBooleanOrNull)
+    assertNull("128".toByteOrNull)
+    assertNull("x".toShortOrNull)
+    assertNull("".toIntOrNull)
+    assertNull("1.0".toLongOrNull)
+    assertNull("x".toFloatOrNull)
+    assertNull("x".toDoubleOrNull)
+  }
+
+  test("PartialFunction.condOrNull") {
+    assertEquals(PartialFunction.condOrNull(2) { case 2 => "two" }, "two")
+    assertNull(PartialFunction.condOrNull(3) { case 2 => "two" })
+  }
