@@ -1,5 +1,7 @@
 package halotukozak.commons.atomic
 
+import scala.language.experimental.{captureChecking, separationChecking}
+
 import scala.reflect.{TypeTest, Typeable}
 import scala.runtime.ScalaRunTime
 

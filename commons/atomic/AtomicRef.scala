@@ -1,5 +1,7 @@
 package halotukozak.commons.atomic
 
+import scala.language.experimental.{captureChecking, separationChecking}
+
 import java.util.concurrent.atomic.AtomicReference as JRef
 import scala.reflect.{TypeTest, Typeable}
 

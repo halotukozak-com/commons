@@ -1,12 +1,14 @@
 package halotukozak.commons.atomic
 
+import scala.language.experimental.{captureChecking, separationChecking}
+
 import scala.reflect.Typeable
 
 opaque type AtomicLongArray <: AtomicArray[Long] = JLongArray & AtomicArray[Long]
 
 object AtomicLongArray {
   def apply(length: Int): AtomicLongArray = new JLongArray(length).asInstanceOf[AtomicLongArray]
-  def apply(values: Array[Long]): AtomicLongArray = new JLongArray(values).asInstanceOf[AtomicLongArray]
+  def apply(values: Array[Long]): AtomicLongArray = new JLongArray(caps.freeze(values.clone)).asInstanceOf[AtomicLongArray]
 
   given Typeable[AtomicLongArray] = summon[Typeable[JLongArray]].asInstanceOf[Typeable[AtomicLongArray]]
 

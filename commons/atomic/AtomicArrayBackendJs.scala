@@ -1,6 +1,8 @@
 //> using target.platform js
 package halotukozak.commons.atomic
 
+// Capture checking is off in this file: these classes mutate their own arrays, so checking them means making them
+// `Mutable` with `update def` mutators, and that pushes `^` into every opaque type and extension that wraps them.
 // Scala.js has no java.util.concurrent.atomic arrays. A JavaScript program runs on one thread, so plain arrays are
 // atomic as they stand; these classes only reproduce the methods the opaque types call.
 
