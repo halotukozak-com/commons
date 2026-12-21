@@ -76,3 +76,24 @@ class OrNullTest extends munit.FunSuite:
     assertNull(numbers.singleOrNull(_ == 1))
     assertNull(numbers.singleOrNull(_ > 9))
   }
+
+  test("nextOrNull takes the next element of an iterator") {
+    val iterator = Iterator(1)
+    assertEquals(iterator.nextOrNull, 1)
+    assertNull(iterator.nextOrNull)
+  }
+
+  test("ties go to the first element, as in the stdlib") {
+    val words = List("bb", "aa", "c", "d")
+    assertEquals(words.maxByOrNull(_.length), "bb")
+    assertEquals(words.minByOrNull(_.length), "c")
+  }
+
+  test("maxByOrNull calls the function once per element, and findOrNull stops at the first match") {
+    var calls = 0
+    numbers.maxByOrNull { n => calls += 1; n }
+    assertEquals(calls, numbers.size)
+    calls = 0
+    numbers.findOrNull { n => calls += 1; n == 1 }
+    assertEquals(calls, 2)
+  }
