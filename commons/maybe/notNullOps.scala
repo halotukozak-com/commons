@@ -13,7 +13,7 @@ import scala.util.NotGiven
 extension [A, CC[_], C](items: IterableOps[A | Null, CC, C])(using NotGiven[items.type <:< IterableOps[A, CC, C]]) {
 
   /** The elements that are not `null`. */
-  inline def filterNotNull: CC[A] =
+  def filterNotNull: CC[A] =
     items.iterableFactory.from(items.iterator.filter(_ != null).map(_.nn))
 
   /** `f` applied to the elements that are not `null`, without the results that are `null`. */
