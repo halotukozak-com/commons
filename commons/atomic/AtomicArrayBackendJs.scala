@@ -1,15 +1,20 @@
 //> using target.platform js
 package halotukozak.commons.atomic
 
-// Capture checking is off in this file: these classes mutate their own arrays, so checking them means making them
-// `Mutable` with `update def` mutators, and that pushes `^` into every opaque type and extension that wraps them.
+import scala.language.experimental.{captureChecking, separationChecking}
+import scala.caps.unsafe.untrackedCaptures
+
 // Scala.js has no java.util.concurrent.atomic arrays. A JavaScript program runs on one thread, so plain arrays are
 // atomic as they stand; these classes only reproduce the methods the opaque types call.
+//
+// `cells` is `@untrackedCaptures` and the classes are `Pure`: each class owns its array and never hands it out, so the
+// array is not a capability the checker has to follow, and the opaque types over these classes stay free of `^`.
 
-private[atomic] final class JIntArray(size: Int) {
-  private val cells = new Array[Int](size)
+private[atomic] final class JIntArray(size: Int) extends caps.Pure {
+  @untrackedCaptures
+  private val cells: Array[Int]^ = new Array[Int](size)
 
-  def this(values: Array[Int]) = {
+  def this(values: Array[Int]^{}) = {
     this(values.length)
     values.copyToArray(cells): Unit
   }
@@ -39,10 +44,11 @@ private[atomic] final class JIntArray(size: Int) {
     else index
 }
 
-private[atomic] final class JLongArray(size: Int) {
-  private val cells = new Array[Long](size)
+private[atomic] final class JLongArray(size: Int) extends caps.Pure {
+  @untrackedCaptures
+  private val cells: Array[Long]^ = new Array[Long](size)
 
-  def this(values: Array[Long]) = {
+  def this(values: Array[Long]^{}) = {
     this(values.length)
     values.copyToArray(cells): Unit
   }
@@ -72,10 +78,11 @@ private[atomic] final class JLongArray(size: Int) {
     else index
 }
 
-private[atomic] final class JRefArray[E](size: Int) {
-  private val cells = new Array[AnyRef | Null](size)
+private[atomic] final class JRefArray[E](size: Int) extends caps.Pure {
+  @untrackedCaptures
+  private val cells: Array[AnyRef | Null]^ = new Array[AnyRef | Null](size)
 
-  def this(values: Array[(Object & E) | Null]) = {
+  def this(values: Array[(Object & E) | Null]^{}) = {
     this(values.length)
     values.copyToArray(cells): Unit
   }
