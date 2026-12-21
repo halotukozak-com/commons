@@ -1,0 +1,64 @@
+package halotukozak.commons
+
+class NullableTest extends munit.FunSuite:
+
+  test("filterNotNull drops the nulls and keeps the order") {
+    val items: List[String | Null] = List("a", null, "b", null)
+    val result: List[String] = items.filterNotNull
+    assertEquals(result, List("a", "b"))
+  }
+
+  test("filterNotNull keeps the kind of the collection") {
+    val vector: Vector[Int | Null] = Vector(1, null, 3)
+    val set: Set[String | Null] = Set("a", null)
+    val vectorResult: Vector[Int] = vector.filterNotNull
+    val setResult: Set[String] = set.filterNotNull
+    assertEquals(vectorResult, Vector(1, 3))
+    assertEquals(setResult, Set("a"))
+  }
+
+  test("filterNotNull works on a generic element type") {
+    def go[T](items: List[T | Null]): List[T] = items.filterNotNull
+    assertEquals(go(List(1, null, 2)), List(1, 2))
+  }
+
+  test("filterNotNull of nothing but nulls is empty") {
+    val items: List[String | Null] = List(null, null)
+    assertEquals(items.filterNotNull, Nil)
+  }
+
+  test("mapNotNull skips the null elements and the null results") {
+    val items: List[String | Null] = List("a", null, "bb", "ccc")
+    val result: List[String] = items.mapNotNull(s => if s.length > 1 then s else null)
+    assertEquals(result, List("bb", "ccc"))
+  }
+
+  test("mapNotNull can change the element type") {
+    val items: Vector[String | Null] = Vector("a", null, "bb")
+    val result: Vector[Int] = items.mapNotNull(_.length)
+    assertEquals(result, Vector(1, 2))
+  }
+
+  test("mapNotNull calls the function once per element that is not null") {
+    var calls = 0
+    val items: List[String | Null] = List("a", null, "b")
+    items.mapNotNull { s => calls += 1; s }
+    assertEquals(calls, 2)
+  }
+
+  test("a collection whose elements cannot be null has no filterNotNull") {
+    assert(compileErrors("List(1, 2).filterNotNull").nonEmpty)
+    assert(compileErrors("""List("a").mapNotNull(_.length)""").nonEmpty)
+  }
+
+  test("?: and ?> are refused on a value that cannot be null") {
+    assert(compileErrors("""val s: String = "a"; s ?: "b"""").nonEmpty)
+    assert(compileErrors("""val s: String = "a"; s ?> (_.length)""").nonEmpty)
+  }
+
+  test("?: and ?> still work on a value that can be null") {
+    val absent: String | Null = null
+    val present: String | Null = "abc"
+    assertEquals(absent ?: "b", "b")
+    assertEquals(present ?> (_.length), 3)
+  }
