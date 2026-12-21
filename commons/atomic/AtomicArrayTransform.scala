@@ -20,13 +20,16 @@ transparent private[atomic] trait AtomicArrayTransform {
     }
 
     /** Atomically computes a result and a new element from the current one, stores it and returns the result. */
+    // `current` is an `Any`, read and compared through `erased`, on purpose: typed as `A = Double` the element would be
+    // unboxed here and boxed anew by the compare-and-set, and a reference compare never matches a fresh box.
     inline def transformAndExtract[B](index: Int)(inline f: A => (B, A)): B = {
+      val erased = self.asInstanceOf[AtomicArray[Any]]
       var result: B = null.asInstanceOf[B]
       while {
-        val current = AtomicArray.get(self)(index)
-        val next = f(current)
+        val current = AtomicArray.get(erased)(index)
+        val next = f(current.asInstanceOf[A])
         result = next._1
-        !AtomicArray.compareAndSet(self)(index, current, next._2)
+        !AtomicArray.compareAndSet(erased)(index, current, next._2)
       } do ()
       result
     }

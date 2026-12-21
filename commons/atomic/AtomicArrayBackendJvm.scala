@@ -1,4 +1,4 @@
-//> using target.platform jvm, native
+//> using target.platform jvm native
 package halotukozak.commons.atomic
 
 import java.util.concurrent.atomic.{AtomicIntegerArray, AtomicLongArray, AtomicReferenceArray}

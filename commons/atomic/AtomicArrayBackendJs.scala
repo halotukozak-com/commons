@@ -73,6 +73,11 @@ private[atomic] final class JLongArray(size: Int) {
 private[atomic] final class JRefArray[E](size: Int) {
   private val cells = new Array[AnyRef | Null](size)
 
+  def this(values: Array[(Object & E) | Null]) = {
+    this(values.length)
+    values.copyToArray(cells): Unit
+  }
+
   def length: Int = cells.length
   def get(index: Int): E = cells(checked(index)).asInstanceOf[E]
   def set(index: Int, value: E): Unit = cells(checked(index)) = value.asInstanceOf[AnyRef]

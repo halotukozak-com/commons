@@ -140,3 +140,16 @@ class AtomicApiTest extends munit.FunSuite:
     longZero -= Long.MinValue
     assertEquals(longZero.get, Long.MinValue)
   }
+
+  test("transform finishes on values that are boxed when stored") {
+    val double = Atomic(1.5)
+    double.transform(_ + 1)
+    assertEquals(double.get, 2.5)
+    val char = Atomic('a')
+    assertEquals(char.transformAndGet(c => (c + 1).toChar), 'b')
+    val any = Atomic[Any](1000)
+    assertEquals(any.getAndTransform(_ => 2000), 1000)
+    val array = AtomicArray(Array(1.5, 2.5))
+    array.transform(1)(_ * 2)
+    assertEquals(array.get(1), 5.0)
+  }
