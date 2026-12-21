@@ -41,17 +41,17 @@ extension [A, CC[_], C](items: IterableOnceOps[A, CC, C]) {
     items.collectFirst(pf).getOrElse[Maybe[B]](null)
 
   /** Like `maxOption`. */
-  inline def maxOrNull[B >: A](using Ordering[B]): Maybe[A] = items.maxOption[B].getOrElse[Maybe[A]](null)
+  inline def maxOrNull[B >: A: Ordering]: Maybe[A] = items.maxOption[B].getOrElse[Maybe[A]](null)
 
   /** Like `minOption`. */
-  inline def minOrNull[B >: A](using Ordering[B]): Maybe[A] = items.minOption[B].getOrElse[Maybe[A]](null)
+  inline def minOrNull[B >: A: Ordering]: Maybe[A] = items.minOption[B].getOrElse[Maybe[A]](null)
 
   /** Like `maxByOption`. */
-  inline def maxByOrNull[B](inline f: A => B)(using Ordering[B]): Maybe[A] =
+  inline def maxByOrNull[B: Ordering](inline f: A => B): Maybe[A] =
     items.maxByOption(f).getOrElse[Maybe[A]](null)
 
   /** Like `minByOption`. */
-  inline def minByOrNull[B](inline f: A => B)(using Ordering[B]): Maybe[A] =
+  inline def minByOrNull[B: Ordering](inline f: A => B): Maybe[A] =
     items.minByOption(f).getOrElse[Maybe[A]](null)
 
   // Unlike the stdlib ones, the three below do not widen to a `B >: A`: where `A | Null` is expected, `B` would be
