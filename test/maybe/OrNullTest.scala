@@ -97,3 +97,12 @@ class OrNullTest extends munit.FunSuite:
     numbers.findOrNull { n => calls += 1; n == 1 }
     assertEquals(calls, 2)
   }
+
+  // `IeeeOrdering` propagates `NaN` in `min` and `max`, though its `lteq` and `gteq` are false for it
+  test("maxOrNull and minOrNull follow the ordering's own max and min") {
+    given Ordering[Double] = Ordering.Double.IeeeOrdering
+    for values <- List(List(Double.NaN, 1.0), List(1.0, Double.NaN)) do {
+      assert(values.maxOrNull.nn.isNaN, values)
+      assert(values.minOrNull.nn.isNaN, values)
+    }
+  }

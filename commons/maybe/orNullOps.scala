@@ -2,7 +2,6 @@ package halotukozak.commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
-import scala.math.Ordered.orderingToOrdered
 
 import scala.collection.{IterableOps, SeqOps}
 
@@ -58,12 +57,10 @@ extension [A](items: IterableOnce[A]) {
     items.iterator.toVector.reverseIterator.reduceOrNull((right, left) => op(left, right))
 
   /** Like `maxOption`. */
-  def maxOrNull[B >: A: Ordering]: Maybe[A] =
-    items.reduceOrNull((best, next) => if best >= next then best else next)
+  def maxOrNull[B >: A: Ordering as ordering]: Maybe[A] = items.reduceOrNull(ordering.max(_, _))
 
   /** Like `minOption`. */
-  def minOrNull[B >: A: Ordering]: Maybe[A] =
-    items.reduceOrNull((best, next) => if best <= next then best else next)
+  def minOrNull[B >: A: Ordering as ordering]: Maybe[A] = items.reduceOrNull(ordering.min(_, _))
 
   /** Like `maxByOption`. */
   inline def maxByOrNull[B: Ordering as ordering](inline f: A => B): Maybe[A] = {
