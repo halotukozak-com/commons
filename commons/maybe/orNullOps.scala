@@ -2,6 +2,7 @@ package halotukozak.commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
+import scala.math.Ordered.orderingToOrdered
 
 import scala.collection.{IterableOps, SeqOps}
 
@@ -11,13 +12,13 @@ import scala.collection.{IterableOps, SeqOps}
 extension [A](iterator: Iterator[A]) {
 
   /** Like `nextOption`. */
-  inline def nextOrNull: Maybe[A] = if iterator.hasNext then iterator.next() else null
+  def nextOrNull: Maybe[A] = if iterator.hasNext then iterator.next() else null
 }
 
 extension [A](items: IterableOnce[A]) {
 
   /** The only element, or `null` if there is none or more than one. */
-  inline def singleOrNull: Maybe[A] = {
+  def singleOrNull: Maybe[A] = {
     val iterator = items.iterator
     if !iterator.hasNext then null
     else {
@@ -57,12 +58,12 @@ extension [A](items: IterableOnce[A]) {
     items.iterator.toVector.reverseIterator.reduceOrNull((right, left) => op(left, right))
 
   /** Like `maxOption`. */
-  inline def maxOrNull[B >: A: Ordering as ordering]: Maybe[A] =
-    items.reduceOrNull((best, next) => if ordering.gteq(best, next) then best else next)
+  def maxOrNull[B >: A: Ordering]: Maybe[A] =
+    items.reduceOrNull((best, next) => if best >= next then best else next)
 
   /** Like `minOption`. */
-  inline def minOrNull[B >: A: Ordering as ordering]: Maybe[A] =
-    items.reduceOrNull((best, next) => if ordering.lteq(best, next) then best else next)
+  def minOrNull[B >: A: Ordering]: Maybe[A] =
+    items.reduceOrNull((best, next) => if best <= next then best else next)
 
   /** Like `maxByOption`. */
   inline def maxByOrNull[B: Ordering as ordering](inline f: A => B): Maybe[A] = {
@@ -94,20 +95,20 @@ extension [A, CC[_], C](items: SeqOps[A, CC, C]) {
   inline def findLastOrNull(inline p: A => Boolean): Maybe[A] = items.reverseIterator.filter(p).nextOrNull
 
   /** The element at `index`, or `null` if there is none: like `lift(index)`. */
-  inline def getOrNull(index: Int): Maybe[A] = if items.isDefinedAt(index) then items(index) else null
+  def getOrNull(index: Int): Maybe[A] = if items.isDefinedAt(index) then items(index) else null
 }
 
 extension [A, CC[_], C](items: IterableOps[A, CC, C]) {
 
   /** Like `headOption`. */
-  inline def headOrNull: Maybe[A] = items.iterator.nextOrNull
+  def headOrNull: Maybe[A] = items.iterator.nextOrNull
 
   /** Like `lastOption`. */
-  inline def lastOrNull: Maybe[A] = if items.isEmpty then null else items.last
+  def lastOrNull: Maybe[A] = if items.isEmpty then null else items.last
 }
 
 extension [K, V](map: collection.Map[K, V]) {
 
   /** Like `get`. */
-  inline def getOrNull(key: K): Maybe[V] = map.getOrElse[Maybe[V]](key, null)
+  def getOrNull(key: K): Maybe[V] = map.getOrElse[Maybe[V]](key, null)
 }
