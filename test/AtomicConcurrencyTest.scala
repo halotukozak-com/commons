@@ -8,7 +8,12 @@ class AtomicConcurrencyTest extends munit.FunSuite:
 
   private def parallel(body: => Unit): Unit =
     val failures = java.util.concurrent.ConcurrentLinkedQueue[Throwable]()
-    val all = List.fill(threads)(Thread(() => try body catch case e: Throwable => failures.add(e): Unit))
+    val all = List.fill(threads)(
+      Thread(() =>
+        try body
+        catch case e: Throwable => failures.add(e): Unit,
+      ),
+    )
     all.foreach(_.start())
     all.foreach(_.join())
     failures.forEach(e => throw e)
