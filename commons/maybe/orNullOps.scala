@@ -57,12 +57,10 @@ extension [A](items: IterableOnce[A]) {
     items.iterator.toVector.reverseIterator.reduceOrNull((right, left) => op(left, right))
 
   /** Like `maxOption`. */
-  def maxOrNull[B >: A: Ordering as ordering]: Maybe[A] =
-    items.reduceOrNull(ordering.max(_, _))
+  def maxOrNull[B >: A: Ordering as ordering]: Maybe[A] = items.reduceOrNull(ordering.max(_, _))
 
   /** Like `minOption`. */
-  def minOrNull[B >: A: Ordering as ordering]: Maybe[A] =
-    items.reduceOrNull(ordering.min(_, _))
+  def minOrNull[B >: A: Ordering as ordering]: Maybe[A] = items.reduceOrNull(ordering.min(_, _))
 
   /** Like `maxByOption`. */
   inline def maxByOrNull[B: Ordering as ordering](inline f: A => B): Maybe[A] = {
