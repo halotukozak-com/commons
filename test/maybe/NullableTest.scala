@@ -46,9 +46,29 @@ class NullableTest extends munit.FunSuite:
     assertEquals(calls, 2)
   }
 
+  test("mapNotNull works on a collection whose elements cannot be null") {
+    val result: List[Int] = List("a", "bb").mapNotNull(s => if s.length > 1 then s.length else null)
+    assertEquals(result, List(2))
+  }
+
+  test("filterNotNull and mapNotNull drop nulls that the element type does not mention") {
+    val any: List[Any] = List(1, null, "a")
+    val kept: List[Any] = any.filterNotNull
+    assertEquals(kept, List[Any](1, "a"))
+
+    val fromJava = java.util.Arrays.asList("a", null).nn
+    val strings: List[String] = List.tabulate(fromJava.size)(fromJava.get(_)).filterNotNull
+    assertEquals(strings, List("a"))
+  }
+
   test("a collection whose elements cannot be null has no filterNotNull") {
     assert(compileErrors("List(1, 2).filterNotNull").nonEmpty)
-    assert(compileErrors("""List("a").mapNotNull(_.length)""").nonEmpty)
+    assert(compileErrors("""List("a").filterNotNull""").nonEmpty)
+  }
+
+  test("filterNotNull takes Java elements without a type annotation") {
+    val parts: List[String] = "a,b".split(",").nn.toList.filterNotNull
+    assertEquals(parts, List("a", "b"))
   }
 
   test("?: and ?> are refused on a value that cannot be null") {
