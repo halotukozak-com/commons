@@ -8,10 +8,10 @@ import scala.collection.IterableOps
 // Both are strict. `filterNotNull` is refused on elements that cannot be `null`, which is what `Null <:< E` asks, as for
 // `?:` and `?>`. `mapNotNull` works on any collection: what matters there is what `f` returns.
 
-extension [A, CC[_], C, E <: Maybe[A]](items: IterableOps[E, CC, C]) {
+extension [A, CC[_], C, E <: Maybe[A]](items: IterableOps[E, CC, C])(using Null <:< E) {
 
   /** The elements that are not `null`. */
-  def filterNotNull(using Null <:< E): CC[A] =
+  def filterNotNull: CC[A] =
     items.iterableFactory.from(items.iterator.filter(_ != null).map(_.asInstanceOf[A]))
 }
 
