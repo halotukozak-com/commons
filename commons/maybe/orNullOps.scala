@@ -125,8 +125,6 @@ extension [K, V](map: collection.Map[K, V]) {
   def getOrNull(key: K): Maybe[V] = map.getOrElse[Maybe[V]](key, null)
 }
 
-inline private def nonNegativeOrNull(index: Int): Maybe[Int] = if index < 0 then null else index
-
 // Arrays and strings are not collections, so they need their own.
 
 extension [A](array: Array[A]) {
