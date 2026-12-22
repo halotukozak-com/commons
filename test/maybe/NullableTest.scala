@@ -96,3 +96,12 @@ class NullableTest extends munit.FunSuite:
       assert(compileErrors("""value ?> (_.length)""").nonEmpty)
     }
   }
+
+  test("?> lets the function select a member of a Java result") {
+    assertEquals(System.getProperty("java.version") ?> (_.isEmpty), false)
+    assertEquals(System.getProperty(unset) ?> (_.trim), null)
+  }
+
+  test("takeIf lets the predicate select a member of a Java result") {
+    assert(System.getProperty("java.version").takeIf(_.nonEmpty) != null)
+  }
