@@ -121,7 +121,8 @@ def deepSumOption(w: Wrapped): Int = deepRecursive:
   goes on with the value, instead of raising. It returns an `Ior`: `Right`, `Both` (errors were noted) or `Left` (the
   block raised); `Combine[E]` says how two errors become one (`::[A]` is built in).
   Inside the block, `Accumulating[E]` adds `hasErrors` and `abortOnErrors()`, which ends the block early with `Left` when
-  an error was noted, e.g. before a step that depends on the ones before it.
+  an error was noted, e.g. before a step that depends on the ones before it. `raiseWithValue(e, value)` notes `e` and
+  gives `value`, for a scope of your own that wraps this one.
 - `maybeToExprFactory` / `maybeFromExprFactory` are opt-in `Expr` instances for `Maybe`: import them where
   you derive.
 

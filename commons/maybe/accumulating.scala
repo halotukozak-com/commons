@@ -6,7 +6,6 @@ import language.experimental.separationChecking
 
 import scala.collection.IterableOps
 import scala.collection.mutable.ArrayBuffer
-import scala.annotation.publicInBinary
 import scala.util.boundary
 import scala.util.boundary.Label
 
@@ -34,6 +33,13 @@ trait Accumulating[E] extends Raise[E]:
   /** Stops the block with the errors recovered from so far, if there are any. Raises nothing new. */
   def abortOnErrors(): Unit
 
+  /**
+   * What `!!` does with a failed container that still holds a value: the scope of [[accumulating]] records `e` and gives
+   * `value`. Public, unlike on [[Raise]], so that a scope wrapping that one, e.g. to report each error at once, can
+   * override it and pass the call on. Without an override it raises, as in any [[Raise]].
+   */
+  override def raiseWithValue[A](e: E, value: A): A = super.raiseWithValue(e, value)
+
 private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Label[Ior[E, A]]) extends Accumulating[E]:
   private val noted = ArrayBuffer.empty[E]
 
@@ -45,7 +51,7 @@ private[raise] final class AccumulatingRaise[E: Combine as combine, A](using Lab
 
   def raise(e: E): Nothing = boundary.break(Ior.Left(noted.foldRight(e)(combine)))
 
-  @publicInBinary override private[commons] def raiseWithValue[B](e: E, value: B): B =
+  override def raiseWithValue[B](e: E, value: B): B =
     noted += e
     value
 
