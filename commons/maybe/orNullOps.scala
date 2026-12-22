@@ -58,16 +58,12 @@ extension [A](items: IterableOnce[A]) {
     items.iterator.toVector.reverseIterator.reduceOrNull((right, left) => op(left, right))
 
   /** Like `maxOption`. */
-  def maxOrNull[B >: A: Ordering as ordering]: Maybe[A] = {
-    import ordering.max
-    items.reduceOrNull(max(_, _))
-  }
+  def maxOrNull[B >: A: Ordering as ordering]: Maybe[A] =
+    items.reduceOrNull(ordering.max(_, _))
 
   /** Like `minOption`. */
-  def minOrNull[B >: A: Ordering as ordering]: Maybe[A] = {
-    import ordering.min
-    items.reduceOrNull(min(_, _))
-  }
+  def minOrNull[B >: A: Ordering as ordering]: Maybe[A] =
+    items.reduceOrNull(ordering.min(_, _))
 
   /** Like `maxByOption`. */
   inline def maxByOrNull[B: Ordering](inline f: A => B): Maybe[A] = {
@@ -102,16 +98,16 @@ extension [A, CC[_], C](items: SeqOps[A, CC, C]) {
   def getOrNull(index: Int): Maybe[A] = if items.isDefinedAt(index) then items(index) else null
 
   /** Like `indexOf`, with `null` instead of `-1`. */
-  def indexOfOrNull[B >: A](element: B): Maybe[Int] = nonNegativeOrNull(items.indexOf(element))
+  def indexOfOrNull[B >: A](element: B): Maybe[Int] = items.indexOf(element).takeIf(_ >= 0)
 
   /** Like `lastIndexOf`, with `null` instead of `-1`. */
-  def lastIndexOfOrNull[B >: A](element: B): Maybe[Int] = nonNegativeOrNull(items.lastIndexOf(element))
+  def lastIndexOfOrNull[B >: A](element: B): Maybe[Int] = items.lastIndexOf(element).takeIf(_ >= 0)
 
   /** Like `indexWhere`, with `null` instead of `-1`. */
-  inline def indexWhereOrNull(inline p: A => Boolean): Maybe[Int] = nonNegativeOrNull(items.indexWhere(p))
+  inline def indexWhereOrNull(inline p: A => Boolean): Maybe[Int] = items.indexWhere(p).takeIf(_ >= 0)
 
   /** Like `lastIndexWhere`, with `null` instead of `-1`. */
-  inline def lastIndexWhereOrNull(inline p: A => Boolean): Maybe[Int] = nonNegativeOrNull(items.lastIndexWhere(p))
+  inline def lastIndexWhereOrNull(inline p: A => Boolean): Maybe[Int] = items.lastIndexWhere(p).takeIf(_ >= 0)
 }
 
 extension [A, CC[_], C](items: IterableOps[A, CC, C]) {
@@ -154,16 +150,16 @@ extension [A](array: Array[A]) {
   def getOrNull(index: Int): Maybe[A] = if array.isDefinedAt(index) then array(index) else null
 
   /** Like `indexOf`, with `null` instead of `-1`. */
-  def indexOfOrNull(element: A): Maybe[Int] = nonNegativeOrNull(array.indexOf(element))
+  def indexOfOrNull(element: A): Maybe[Int] = array.indexOf(element).takeIf(_ >= 0)
 
   /** Like `lastIndexOf`, with `null` instead of `-1`. */
-  def lastIndexOfOrNull(element: A): Maybe[Int] = nonNegativeOrNull(array.lastIndexOf(element))
+  def lastIndexOfOrNull(element: A): Maybe[Int] = array.lastIndexOf(element).takeIf(_ >= 0)
 
   /** Like `indexWhere`, with `null` instead of `-1`. */
-  inline def indexWhereOrNull(inline p: A => Boolean): Maybe[Int] = nonNegativeOrNull(array.indexWhere(p))
+  inline def indexWhereOrNull(inline p: A => Boolean): Maybe[Int] = array.indexWhere(p).takeIf(_ >= 0)
 
   /** Like `lastIndexWhere`, with `null` instead of `-1`. */
-  inline def lastIndexWhereOrNull(inline p: A => Boolean): Maybe[Int] = nonNegativeOrNull(array.lastIndexWhere(p))
+  inline def lastIndexWhereOrNull(inline p: A => Boolean): Maybe[Int] = array.lastIndexWhere(p).takeIf(_ >= 0)
 }
 
 extension (string: String) {
@@ -181,22 +177,22 @@ extension (string: String) {
   def getOrNull(index: Int): Maybe[Char] = if string.isDefinedAt(index) then string.charAt(index) else null
 
   /** Like `indexOf`, with `null` instead of `-1`. */
-  def indexOfOrNull(char: Char): Maybe[Int] = nonNegativeOrNull(string.indexOf(char.toInt))
+  def indexOfOrNull(char: Char): Maybe[Int] = string.indexOf(char.toInt).takeIf(_ >= 0)
 
   /** Like `indexOf`, with `null` instead of `-1`. */
-  def indexOfOrNull(substring: String): Maybe[Int] = nonNegativeOrNull(string.indexOf(substring))
+  def indexOfOrNull(substring: String): Maybe[Int] = string.indexOf(substring).takeIf(_ >= 0)
 
   /** Like `lastIndexOf`, with `null` instead of `-1`. */
-  def lastIndexOfOrNull(char: Char): Maybe[Int] = nonNegativeOrNull(string.lastIndexOf(char.toInt))
+  def lastIndexOfOrNull(char: Char): Maybe[Int] = string.lastIndexOf(char.toInt).takeIf(_ >= 0)
 
   /** Like `lastIndexOf`, with `null` instead of `-1`. */
-  def lastIndexOfOrNull(substring: String): Maybe[Int] = nonNegativeOrNull(string.lastIndexOf(substring))
+  def lastIndexOfOrNull(substring: String): Maybe[Int] = string.lastIndexOf(substring).takeIf(_ >= 0)
 
   /** Like `indexWhere`, with `null` instead of `-1`. */
-  inline def indexWhereOrNull(inline p: Char => Boolean): Maybe[Int] = nonNegativeOrNull(string.indexWhere(p))
+  inline def indexWhereOrNull(inline p: Char => Boolean): Maybe[Int] = string.indexWhere(p).takeIf(_ >= 0)
 
   /** Like `lastIndexWhere`, with `null` instead of `-1`. */
-  inline def lastIndexWhereOrNull(inline p: Char => Boolean): Maybe[Int] = nonNegativeOrNull(string.lastIndexWhere(p))
+  inline def lastIndexWhereOrNull(inline p: Char => Boolean): Maybe[Int] = string.lastIndexWhere(p).takeIf(_ >= 0)
 
   // The stdlib parsers are not reimplemented here, so these go through the `Option` they return.
 
