@@ -110,9 +110,6 @@ class NullableTest extends munit.FunSuite:
   }
 
   test("?: and ?> are refused on a value narrowed to non-null") {
-    val value: Maybe[String] = System.getProperty(unset)
-    if value != null then {
-      assert(compileErrors("""value ?: "b"""").nonEmpty)
-      assert(compileErrors("""value ?> (_.length)""").nonEmpty)
-    }
+    assert(compileErrors("""def f(v: Maybe[String]) = if v != null then v ?: "b"""").nonEmpty)
+    assert(compileErrors("""def f(v: Maybe[String]) = if v != null then v ?> (_.length)""").nonEmpty)
   }
