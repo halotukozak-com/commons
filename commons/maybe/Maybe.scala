@@ -21,7 +21,8 @@ extension [A, V <: Maybe[A]](value: V)(using Null <:< V) {
   }
   inline def ?>[B](inline op: A => Maybe[B]): Maybe[B] = {
     val v: A | Null = value
-    if v == null then null else op(v)
+    // the cast drops the flexibility of a Java type: without it, selecting a member of `op`'s parameter fails to compile
+    if v == null then null else op(v.asInstanceOf[A])
   }
 }
 
