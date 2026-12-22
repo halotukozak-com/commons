@@ -1,7 +1,7 @@
 package halotukozak.commons
 
-import java.nio.file.{Path, Paths}
-import java.time.LocalDate
+import java.net.URI
+import java.util.UUID
 
 class NullableTest extends munit.FunSuite:
 
@@ -78,15 +78,15 @@ class NullableTest extends munit.FunSuite:
   }
 
   test("?> takes a Java result, and a function returning one") {
-    val result: Path = (System.getProperty(unset) ?> (Paths.get(_))) ?: Paths.get("fallback")
-    assertEquals(result, Paths.get("fallback"))
+    val result: URI = (System.getProperty(unset) ?> (URI.create(_))) ?: URI.create("fallback")
+    assertEquals(result, URI.create("fallback"))
     val trimmed: Maybe[String] = (" a ": Maybe[String]) ?> (_.trim) ?> (_.takeIf(_.nonEmpty))
     assertEquals(trimmed, "a")
   }
 
   test("?: takes the Maybe of a Java result") {
-    val result: LocalDate = catchToNull[Exception](LocalDate.parse("2000-01-02")) ?: LocalDate.MIN
-    assertEquals(result, LocalDate.of(2000, 1, 2))
+    val result: UUID = catchToNull[Exception](UUID.fromString("not a uuid")) ?: new UUID(0, 0)
+    assertEquals(result, new UUID(0, 0))
   }
 
   test("?: and ?> are refused on a value narrowed to non-null") {

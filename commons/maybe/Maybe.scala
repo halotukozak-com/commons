@@ -15,8 +15,14 @@ extension [A, V <: Maybe[A]](value: V)(using Null <:< V) {
    *
    * `fallback` is evaluated lazily. When `fallback` is not itself nullable, the result is not nullable either.
    */
-  inline def ?:[B >: A](inline fallback: B): B = if value == null then fallback else value.asInstanceOf[A]
-  inline def ?>[B](inline op: A => Maybe[B]): Maybe[B] = if value == null then null else op(value.asInstanceOf[A])
+  inline def ?:[B >: A](inline fallback: B): B = {
+    val v: A | Null = value
+    if v == null then fallback else v
+  }
+  inline def ?>[B](inline op: A => Maybe[B]): Maybe[B] = {
+    val v: A | Null = value
+    if v == null then null else op(v)
+  }
 }
 
 extension [A](self: A) {
