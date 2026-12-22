@@ -4,7 +4,6 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import scala.collection.{IterableOps, SeqOps}
-import scala.math.Ordering.Implicits.infixOrderingOps
 
 // The stdlib methods that return an `Option`, returning `A | Null` instead, under the same names with `OrNull` in place
 // of `Option`. On a collection that holds `null`s, a `null` element and no element look the same.
@@ -66,7 +65,7 @@ extension [A](items: IterableOnce[A]) {
     items.reduceOrNull(ordering.min(_, _))
 
   /** Like `maxByOption`. */
-  inline def maxByOrNull[B: Ordering](inline f: A => B): Maybe[A] = {
+  inline def maxByOrNull[B: Ordering as ordering](inline f: A => B): Maybe[A] = {
     val iterator = items.iterator
     if !iterator.hasNext then null
     else {
@@ -75,7 +74,7 @@ extension [A](items: IterableOnce[A]) {
       while iterator.hasNext do {
         val next = iterator.next()
         val key = f(next)
-        if key > bestKey then {
+        if ordering.gt(key, bestKey) then {
           best = next
           bestKey = key
         }
