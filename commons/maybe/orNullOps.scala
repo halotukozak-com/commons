@@ -93,6 +93,18 @@ extension [A, CC[_], C](items: SeqOps[A, CC, C]) {
 
   /** The element at `index`, or `null` if there is none: like `lift(index)`. */
   def getOrNull(index: Int): Maybe[A] = if items.isDefinedAt(index) then items(index) else null
+
+  /** Like `indexOf`, with `null` instead of `-1`. */
+  def indexOfOrNull[B >: A](element: B): Maybe[Int] = items.indexOf(element).takeIf(_ >= 0)
+
+  /** Like `lastIndexOf`, with `null` instead of `-1`. */
+  def lastIndexOfOrNull[B >: A](element: B): Maybe[Int] = items.lastIndexOf(element).takeIf(_ >= 0)
+
+  /** Like `indexWhere`, with `null` instead of `-1`. */
+  inline def indexWhereOrNull(inline p: A => Boolean): Maybe[Int] = items.indexWhere(p).takeIf(_ >= 0)
+
+  /** Like `lastIndexWhere`, with `null` instead of `-1`. */
+  inline def lastIndexWhereOrNull(inline p: A => Boolean): Maybe[Int] = items.lastIndexWhere(p).takeIf(_ >= 0)
 }
 
 extension [A, CC[_], C](items: IterableOps[A, CC, C]) {
@@ -108,4 +120,102 @@ extension [K, V](map: collection.Map[K, V]) {
 
   /** Like `get`. */
   def getOrNull(key: K): Maybe[V] = map.getOrElse[Maybe[V]](key, null)
+}
+
+// Arrays and strings are not collections, so they need their own.
+
+extension [A](array: Array[A]) {
+
+  /** Like `headOption`. */
+  def headOrNull: Maybe[A] = array.iterator.nextOrNull
+
+  /** Like `lastOption`. */
+  def lastOrNull: Maybe[A] = array.reverseIterator.nextOrNull
+
+  /** Like `find`. */
+  inline def findOrNull(inline p: A => Boolean): Maybe[A] = array.iterator.filter(p).nextOrNull
+
+  /** Like `findLast`. */
+  inline def findLastOrNull(inline p: A => Boolean): Maybe[A] = array.reverseIterator.filter(p).nextOrNull
+
+  /** Like `collectFirst`. */
+  inline def collectFirstOrNull[B](pf: PartialFunction[A, B]): Maybe[B] = array.iterator.collect(pf).nextOrNull
+
+  /** The element at `index`, or `null` if there is none. */
+  def getOrNull(index: Int): Maybe[A] = if array.isDefinedAt(index) then array(index) else null
+
+  /** Like `indexOf`, with `null` instead of `-1`. */
+  def indexOfOrNull(element: A): Maybe[Int] = array.indexOf(element).takeIf(_ >= 0)
+
+  /** Like `lastIndexOf`, with `null` instead of `-1`. */
+  def lastIndexOfOrNull(element: A): Maybe[Int] = array.lastIndexOf(element).takeIf(_ >= 0)
+
+  /** Like `indexWhere`, with `null` instead of `-1`. */
+  inline def indexWhereOrNull(inline p: A => Boolean): Maybe[Int] = array.indexWhere(p).takeIf(_ >= 0)
+
+  /** Like `lastIndexWhere`, with `null` instead of `-1`. */
+  inline def lastIndexWhereOrNull(inline p: A => Boolean): Maybe[Int] = array.lastIndexWhere(p).takeIf(_ >= 0)
+}
+
+extension (string: String) {
+
+  /** Like `headOption`. */
+  def headOrNull: Maybe[Char] = string.iterator.nextOrNull
+
+  /** Like `lastOption`. */
+  def lastOrNull: Maybe[Char] = string.reverseIterator.nextOrNull
+
+  /** Like `find`. */
+  inline def findOrNull(inline p: Char => Boolean): Maybe[Char] = string.iterator.filter(p).nextOrNull
+
+  /** The character at `index`, or `null` if there is none. */
+  def getOrNull(index: Int): Maybe[Char] = if string.isDefinedAt(index) then string.charAt(index) else null
+
+  /** Like `indexOf`, with `null` instead of `-1`. */
+  def indexOfOrNull(char: Char): Maybe[Int] = string.indexOf(char.toInt).takeIf(_ >= 0)
+
+  /** Like `indexOf`, with `null` instead of `-1`. */
+  def indexOfOrNull(substring: String): Maybe[Int] = string.indexOf(substring).takeIf(_ >= 0)
+
+  /** Like `lastIndexOf`, with `null` instead of `-1`. */
+  def lastIndexOfOrNull(char: Char): Maybe[Int] = string.lastIndexOf(char.toInt).takeIf(_ >= 0)
+
+  /** Like `lastIndexOf`, with `null` instead of `-1`. */
+  def lastIndexOfOrNull(substring: String): Maybe[Int] = string.lastIndexOf(substring).takeIf(_ >= 0)
+
+  /** Like `indexWhere`, with `null` instead of `-1`. */
+  inline def indexWhereOrNull(inline p: Char => Boolean): Maybe[Int] = string.indexWhere(p).takeIf(_ >= 0)
+
+  /** Like `lastIndexWhere`, with `null` instead of `-1`. */
+  inline def lastIndexWhereOrNull(inline p: Char => Boolean): Maybe[Int] = string.lastIndexWhere(p).takeIf(_ >= 0)
+
+  // The stdlib parsers are not reimplemented here, so these go through the `Option` they return.
+
+  /** Like `toBooleanOption`. */
+  def toBooleanOrNull: Maybe[Boolean] = string.toBooleanOption.orNull[Maybe[Boolean]]
+
+  /** Like `toByteOption`. */
+  def toByteOrNull: Maybe[Byte] = string.toByteOption.orNull[Maybe[Byte]]
+
+  /** Like `toShortOption`. */
+  def toShortOrNull: Maybe[Short] = string.toShortOption.orNull[Maybe[Short]]
+
+  /** Like `toIntOption`. */
+  def toIntOrNull: Maybe[Int] = string.toIntOption.orNull[Maybe[Int]]
+
+  /** Like `toLongOption`. */
+  def toLongOrNull: Maybe[Long] = string.toLongOption.orNull[Maybe[Long]]
+
+  /** Like `toFloatOption`. */
+  def toFloatOrNull: Maybe[Float] = string.toFloatOption.orNull[Maybe[Float]]
+
+  /** Like `toDoubleOption`. */
+  def toDoubleOrNull: Maybe[Double] = string.toDoubleOption.orNull[Maybe[Double]]
+}
+
+extension (companion: PartialFunction.type) {
+
+  /** Like `condOpt`. */
+  inline def condOrNull[A, B](value: A)(pf: PartialFunction[A, B]): Maybe[B] =
+    Iterator.single(value).collect(pf).nextOrNull
 }
