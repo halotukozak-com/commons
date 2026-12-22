@@ -4,16 +4,18 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import scala.collection.IterableOps
-import scala.util.NotGiven
 
-// Both are strict, and both are refused on a collection that cannot hold a `null`. That is what the `NotGiven` is for:
-// `List[Int]` also matches `IterableOps[A | Null, ...]`, with `A = Int`, but it is already an `IterableOps[Int, ...]`,
-// which `List[Int | Null]` is not.
+// Both are strict. `filterNotNull` is refused on elements that cannot be `null`, which is what `Null <:< E` asks, as for
+// `?:` and `?>`. `mapNotNull` works on any collection: what matters there is what `f` returns.
 
-extension [A, CC[_], C](items: IterableOps[A | Null, CC, C])(using NotGiven[items.type <:< IterableOps[A, CC, C]]) {
+extension [A, CC[_], C, E <: Maybe[A]](items: IterableOps[E, CC, C])(using Null <:< E) {
 
   /** The elements that are not `null`. */
-  def filterNotNull: CC[A] = items.iterableFactory.from(items.iterator.filter(_ != null).map(_.nn))
+  def filterNotNull: CC[A] =
+    items.iterableFactory.from(items.iterator.filter(_ != null).map(_.asInstanceOf[A]))
+}
+
+extension [A, CC[_], C](items: IterableOps[A | Null, CC, C]) {
 
   /** `f` applied to the elements that are not `null`, without the results that are `null`. */
   inline def mapNotNull[B](inline f: A => Maybe[B]): CC[B] = {
