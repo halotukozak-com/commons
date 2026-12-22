@@ -1,5 +1,8 @@
 package halotukozak.commons
 
+import java.nio.file.{Path, Paths}
+import java.time.LocalDate
+
 class NullableTest extends munit.FunSuite:
 
   test("filterNotNull drops the nulls and keeps the order") {
@@ -61,4 +64,35 @@ class NullableTest extends munit.FunSuite:
     val present: String | Null = "abc"
     assertEquals(absent ?: "b", "b")
     assertEquals(present ?> (_.length), 3)
+  }
+
+  // Java results are flexible types (`String?`), which conform both to `String | Null` and to `String`. Nothing here is
+  // annotated on purpose: with `A` left to inference, it is inferred as the flexible type itself.
+
+  private def unset = "halotukozak.commons.unset"
+
+  test("?: takes a Java result without a type annotation") {
+    val result: String = System.getProperty(unset) ?: "fallback"
+    assertEquals(result, "fallback")
+    assertEquals(System.getProperty(unset) ?: System.getProperty(unset) ?: "last", "last")
+  }
+
+  test("?> takes a Java result, and a function returning one") {
+    val result: Path = (System.getProperty(unset) ?> (Paths.get(_))) ?: Paths.get("fallback")
+    assertEquals(result, Paths.get("fallback"))
+    val trimmed: Maybe[String] = (" a ": Maybe[String]) ?> (_.trim) ?> (_.takeIf(_.nonEmpty))
+    assertEquals(trimmed, "a")
+  }
+
+  test("?: takes the Maybe of a Java result") {
+    val result: LocalDate = catchToNull[Exception](LocalDate.parse("2000-01-02")) ?: LocalDate.MIN
+    assertEquals(result, LocalDate.of(2000, 1, 2))
+  }
+
+  test("?: and ?> are refused on a value narrowed to non-null") {
+    val value: Maybe[String] = System.getProperty(unset)
+    if value != null then {
+      assert(compileErrors("""value ?: "b"""").nonEmpty)
+      assert(compileErrors("""value ?> (_.length)""").nonEmpty)
+    }
   }
