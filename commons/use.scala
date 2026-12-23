@@ -7,7 +7,7 @@ import scala.util.Using.Releasable
 
 // `R <: Object` is for inference only: without it capture checking gives `R` a capture set of its own, `R^` adds a second
 // one, and even `reader.use(_.readLine())` does not type check
-extension [R <: Object](resource: R^)(using releasable: Releasable[R])
+extension [R <: Object](resource: R^)(using releasable: Releasable[R]) {
 
   /**
    * Runs `f` on the resource and releases it afterwards, like `Using.resource`.
@@ -18,6 +18,7 @@ extension [R <: Object](resource: R^)(using releasable: Releasable[R])
    * be returned either: create it before `use`.
    */
   inline def use[A](inline f: R^ => A): A = useResource[R, A](resource, releasable)(f)
+}
 
 // not inline on purpose: capture checking does not catch leaks in an inlined `f(resource)`
 def useResource[R <: Object, A](resource: R^, releasable: Releasable[R])(f: R^ => A): A =

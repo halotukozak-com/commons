@@ -10,6 +10,8 @@ import dotty.tools.dotc.reporting.{Diagnostic, StoreReporter}
 
 import java.io.StringReader
 import java.nio.file.Files
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import scala.util.Using.Releasable
 
 class UseTest extends munit.FunSuite:
@@ -42,20 +44,20 @@ class UseTest extends munit.FunSuite:
     reporter.messages
 
   private class Tracked(closeFailure: Option[Throwable] = None) extends AutoCloseable:
-    var closed = 0
+    val closed = AtomicInteger()
     def close(): Unit =
-      closed += 1
+      closed.incrementAndGet(): Unit
       closeFailure.foreach(throw _)
 
   test("releases the resource after the result is computed"):
     val resource = Tracked()
-    assertEquals(resource.use(_.closed), 0)
-    assertEquals(resource.closed, 1)
+    assertEquals(resource.use(_.closed.get), 0)
+    assertEquals(resource.closed.get, 1)
 
   test("releases the resource when the body throws"):
     val resource = Tracked()
     intercept[IllegalStateException](resource.use(_ => throw IllegalStateException("body")))
-    assertEquals(resource.closed, 1)
+    assertEquals(resource.closed.get, 1)
 
   test("keeps the body's exception and suppresses the one from release"):
     val release = IllegalArgumentException("release")
@@ -64,10 +66,10 @@ class UseTest extends munit.FunSuite:
     assertEquals(thrown.getSuppressed.nn.toList, List(release))
 
   test("uses a given Releasable"):
-    var released = List.empty[String]
-    given Releasable[StringBuilder] = builder => released ::= builder.toString
+    val released = ConcurrentLinkedQueue[String]()
+    given Releasable[StringBuilder] = builder => released.add(builder.toString): Unit
     assertEquals(StringBuilder("a").use(_.length), 1)
-    assertEquals(released, List("a"))
+    assertEquals(released.toString, "[a]")
 
   test("values that do not hold the resource leave the scope"):
     assertEquals(
