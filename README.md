@@ -136,6 +136,19 @@ val port: Int = either[String, Int] {
 }.getOrElse(8080)
 ```
 
+### Scoped resources
+
+`resource.use(f)` works like `scala.util.Using.resource`, with any `Releasable`. With capture checking, the result of
+`f` cannot hold on to the value `f` was given, so returning it, or a closure over it, does not compile. A reference the
+caller kept can still be used after release, and Java methods returning a view of their argument (`reader.lines()`) are
+not tracked. A capability created inside `f` cannot be returned either.
+
+```scala
+import halotukozak.commons.use
+
+val first: String | Null = java.io.BufferedReader(java.io.FileReader("notes.txt")).use(_.readLine())
+```
+
 ### Atomic
 
 `halotukozak.commons.atomic.Atomic(value)` is a thread-safe variable in the style of Monix. The static type of the type
