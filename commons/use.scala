@@ -5,9 +5,9 @@ import language.experimental.separationChecking
 import scala.util.Using
 import scala.util.Using.Releasable
 
-// `R <: Object` is for inference only: without it capture checking gives `R` a capture set of its own, `R^` adds a second
+// `R <: AnyRef` is for inference only: without it capture checking gives `R` a capture set of its own, `R^` adds a second
 // one, and even `reader.use(_.readLine())` does not type check
-extension [R <: Object](resource: R^)(using releasable: Releasable[R]) {
+extension [R <: AnyRef: Releasable](resource: R^) {
 
   /**
    * Runs `f` on the resource and releases it afterwards, like `Using.resource`.
@@ -17,10 +17,10 @@ extension [R <: Object](resource: R^)(using releasable: Releasable[R]) {
    * argument (`reader.lines()`, `new LineNumberReader(reader)`) is not tracked. A capability created inside `f` cannot
    * be returned either: create it before `use`.
    */
-  inline def use[A](inline f: R^ => A): A = useResource[R, A](resource, releasable)(f)
+  inline def use[A](inline f: R^ => A): A = useResource[R, A](resource)(f)
 }
 
 // not inline on purpose: capture checking does not catch leaks in an inlined `f(resource)`
-def useResource[R <: Object, A](resource: R^, releasable: Releasable[R])(f: R^ => A): A =
+def useResource[R <: AnyRef: Releasable as releasable, A](resource: R^)(f: R^ => A): A =
   // `Using.resource` does not accept a tracked resource, so it gets the release step instead: same exception handling
   Using.resource(())(_ => f(resource))(using _ => releasable.release(resource))
