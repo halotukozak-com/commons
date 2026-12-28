@@ -8,6 +8,11 @@ type Maybe[+A] = A | Null
 
 // `?:` and `?>` are refused on a value that cannot be `null`, which is what `Null <:< V` asks. It has to ask that, rather
 // than whether `V` is already an `A`: a flexible type from Java is both.
+//
+// The body reads `value` directly instead of copying it into a local `val`: under capture checking that copy gets a
+// capture set of its own, which a `Maybe[Array[Byte]]` (an array is stateful) cannot flow into. An argument that is not
+// a plain reference still gets a binding of the compiler's, so a method call returning such a value is refused: see
+// halotukozak-com/commons#154.
 extension [A, V <: Maybe[A]](value: V)(using Null <:< V) {
 
   /**
@@ -15,15 +20,12 @@ extension [A, V <: Maybe[A]](value: V)(using Null <:< V) {
    *
    * `fallback` is evaluated lazily. When `fallback` is not itself nullable, the result is not nullable either.
    */
-  inline def ?:[B >: A](inline fallback: B): B = {
-    val v: A | Null = value
-    if v == null then fallback else v
-  }
-  inline def ?>[B](inline op: A => Maybe[B]): Maybe[B] = {
-    val v: A | Null = value
+  inline def ?:[B >: A](inline fallback: B): B =
+    if value == null then fallback else value.asInstanceOf[A]
+
+  inline def ?>[B](inline op: A => Maybe[B]): Maybe[B] =
     // the cast drops the flexibility of a Java type: without it, selecting a member of `op`'s parameter fails to compile
-    if v == null then null else op(v.asInstanceOf[A])
-  }
+    if value == null then null else op(value.asInstanceOf[A])
 }
 
 extension [A](self: A) {
