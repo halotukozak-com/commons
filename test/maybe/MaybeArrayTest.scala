@@ -14,4 +14,3 @@ class MaybeArrayTest extends munit.FunSuite:
     assertEquals(sizeOf(null), null)
     assertEquals(sizeOf(Array[Byte](1, 2, 3)), 3)
   }
-
