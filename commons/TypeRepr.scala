@@ -21,6 +21,9 @@ object TypeRepr:
 
   inline given [T <: AnyKind] => TypeRepr[T] = ${ typeReprImpl[T] }
 
+  /** The same name as a literal `String`, for places that need a constant, such as `compiletime.error`. */
+  transparent inline def show[T <: AnyKind]: String = ${ typeReprImpl[T] }
+
   @publicInBinary private[halotukozak] def typeReprImpl[T <: AnyKind: Type](using Quotes): Expr[TypeRepr[T]] = {
     import quotes.reflect.{TypeRepr as Repr, *}
 

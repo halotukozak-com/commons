@@ -205,3 +205,9 @@ class TypeReprTest extends munit.FunSuite:
   test("rejects an unknown type parameter in a match type"):
     val errors = compileErrors("def generic[A]: String = TypeRepr[A match { case Int => String; case _ => Boolean }]")
     assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("show is a constant usable in compiletime.error"):
+    inline def fail[T]: Unit = scala.compiletime.error("no instance for " + TypeRepr.show[T])
+    check(TypeRepr.show[Ints], s"$fixtures.Ints")
+    val errors = compileErrors("fail[Inner]")
+    assert(errors.contains(s"no instance for $fixtures.Inner"), errors)
