@@ -245,7 +245,8 @@ Expr.ofRefinedTuple(List(Expr(1), Expr("a"))) // Expr[Tuple], typed as (1, "a")
 ### Type names
 
 `TypeRepr[T]` is a `String` holding the name of `T` as the compiler prints it: fully qualified, with aliases and
-opaque types kept as written, and annotations (captures included) left out. `T` can be higher-kinded. An unknown type
+opaque types kept as written, and annotations (captures included) left out, except inside type
+lambdas and match types. `T` can be higher-kinded. An unknown type
 parameter is a compile error. An instance found by implicit search (`summon`, a context parameter) sees `T` with its
 aliases expanded.
 

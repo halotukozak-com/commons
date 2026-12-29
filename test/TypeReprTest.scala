@@ -7,6 +7,9 @@ object TypeReprFixtures:
   class Inner
   opaque type Id = Long
   type Ints = List[Int]
+  class Box[T]:
+    type Member
+  class note extends scala.annotation.StaticAnnotation
 
 class TypeReprTest extends munit.FunSuite:
   import TypeReprFixtures.*
@@ -47,3 +50,27 @@ class TypeReprTest extends munit.FunSuite:
   test("rejects a nested unknown type parameter"):
     val errors = compileErrors("def generic[A]: String = TypeRepr[List[Option[A]]]")
     assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("rejects a type parameter behind a local alias"):
+    val errors = compileErrors("def generic[A]: String = { type X = List[A]; TypeRepr[X] }")
+    assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("rejects a type parameter in a prefix"):
+    val errors = compileErrors("def generic[A]: String = TypeRepr[Box[A]#Member]")
+    assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("rejects a type parameter in a lambda bound"):
+    val errors = compileErrors("def generic[A]: String = TypeRepr[[X <: A] =>> List[X]]")
+    assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("rejects a type parameter in a match type"):
+    val errors = compileErrors("def generic[A]: String = TypeRepr[A match { case Int => String; case _ => Boolean }]")
+    assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("accepts locally bound parameters and concrete prefixes"):
+    assert(TypeRepr[[X] =>> List[X]].contains("=>>"))
+    assert(TypeRepr[Box[Int]#Member].endsWith(".Member"))
+
+  test("removes annotations from bounds and refinements"):
+    assert(!TypeRepr[List[? <: Int @note]].contains("@"))
+    assert(!TypeRepr[Box[Int] { type Member = Int @note }].contains("@"))
