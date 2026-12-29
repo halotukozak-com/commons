@@ -14,22 +14,20 @@ import scala.quoted.*
  *
  * An instance found by implicit search (`summon`, a context parameter) sees `T` with its aliases expanded.
  */
-opaque type TypeRepr[T <: AnyKind] <: String { type Repr <: String } = String { type Repr <: String }
+opaque type TypeRepr[T <: AnyKind] <: String = String
 
 object TypeRepr:
 
   // a macro of its own: implicit search would expand aliases in `T`, and an opaque result would not be a literal
   transparent inline def apply[T <: AnyKind]: String = ${ literalImpl[T] }
 
-  transparent inline given [T <: AnyKind] => TypeRepr[T] = ${ typeReprImpl[T] }
+  inline given [T <: AnyKind] => TypeRepr[T] = ${ typeReprImpl[T] }
 
   @publicInBinary private[halotukozak] def literalImpl[T <: AnyKind: Type](using Quotes): Expr[String] =
     Expr(nameOf[T])
 
   @publicInBinary private[halotukozak] def typeReprImpl[T <: AnyKind: Type](using Quotes): Expr[TypeRepr[T]] =
-    Expr(nameOf[T]) match
-      case '{ type const <: String; $const: const } =>
-        '{ $const.asInstanceOf[const & TypeRepr[T] { type Repr = const }] }
+    '{ ${ Expr(nameOf[T]) }: TypeRepr[T] }
 
   private def nameOf[T <: AnyKind: Type](using Quotes): String = {
     import quotes.reflect.{TypeRepr as Repr, *}
