@@ -1,4 +1,4 @@
-package halotukozak
+package halotukozak.commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
@@ -15,15 +15,15 @@ class TypeReprTest extends munit.FunSuite:
   def viaContext[T](using repr: TypeRepr[T]): String = repr
 
   test("is fully qualified"):
-    assertEquals[String, String](TypeRepr[Inner], "halotukozak.TypeReprFixtures.Inner")
+    assertEquals[String, String](TypeRepr[Inner], "halotukozak.commons.TypeReprFixtures.Inner")
     assertEquals[String, String](
       TypeRepr[Map[Int, Option[Inner]]],
-      "scala.collection.immutable.Map[scala.Int, scala.Option[halotukozak.TypeReprFixtures.Inner]]",
+      "scala.collection.immutable.Map[scala.Int, scala.Option[halotukozak.commons.TypeReprFixtures.Inner]]",
     )
 
   test("keeps aliases and opaque types"):
-    assertEquals[String, String](TypeRepr[Ints], "halotukozak.TypeReprFixtures.Ints")
-    assertEquals[String, String](TypeRepr[Id], "halotukozak.TypeReprFixtures.Id")
+    assertEquals[String, String](TypeRepr[Ints], "halotukozak.commons.TypeReprFixtures.Ints")
+    assertEquals[String, String](TypeRepr[Id], "halotukozak.commons.TypeReprFixtures.Id")
 
   test("prints unions and literal types"):
     assertEquals[String, String](TypeRepr[Int | Null], "scala.Int | scala.Null")

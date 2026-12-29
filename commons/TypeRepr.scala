@@ -1,9 +1,9 @@
-package halotukozak
+package halotukozak.commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
-import scala.annotation.publicInBinary
+import scala.annotation.{publicInBinary, tailrec}
 import scala.quoted.*
 
 /**
@@ -25,15 +25,16 @@ object TypeRepr:
     import quotes.reflect.{report, AndType, AnnotatedType, AppliedType, OrType, Symbol, TypeBounds, TypeLambda}
     import quotes.reflect.{Refinement, TypeRef, TypeRepr as Repr}
 
-    def typeParam(tpe: Repr): Option[Symbol] = tpe match
-      case ref: TypeRef if ref.typeSymbol.isTypeParam => Some(ref.typeSymbol)
-      case AppliedType(tycon, args) => (tycon :: args).collectFirst(Function.unlift(typeParam))
-      case OrType(left, right) => typeParam(left).orElse(typeParam(right))
-      case AndType(left, right) => typeParam(left).orElse(typeParam(right))
-      case TypeBounds(low, high) => typeParam(low).orElse(typeParam(high))
-      case Refinement(parent, _, info) => typeParam(parent).orElse(typeParam(info))
-      case TypeLambda(_, _, body) => typeParam(body)
-      case _ => None
+    @tailrec def firstTypeParam(pending: List[Repr]): Maybe[Symbol] = pending match
+      case Nil => null
+      case (ref: TypeRef) :: _ if ref.typeSymbol.isTypeParam => ref.typeSymbol
+      case AppliedType(tycon, args) :: rest => firstTypeParam(tycon :: args ::: rest)
+      case OrType(left, right) :: rest => firstTypeParam(left :: right :: rest)
+      case AndType(left, right) :: rest => firstTypeParam(left :: right :: rest)
+      case TypeBounds(low, high) :: rest => firstTypeParam(low :: high :: rest)
+      case Refinement(parent, _, info) :: rest => firstTypeParam(parent :: info :: rest)
+      case TypeLambda(_, _, body) :: rest => firstTypeParam(body :: rest)
+      case _ :: rest => firstTypeParam(rest)
 
     // capture checking annotates inferred type arguments, which would show up in the name
     def strip(tpe: Repr): Repr = tpe match
@@ -44,10 +45,11 @@ object TypeRepr:
       case other => other
 
     val tpe = strip(Repr.of[T])
-    typeParam(tpe).foreach: param =>
-      report.errorAndAbort(
-        s"No TypeRepr for ${tpe.show}: type parameter ${param.name} is not known here. " +
-          s"Add a `TypeRepr[...]` context parameter or make the enclosing method `inline`.",
-      )
-    Expr(tpe.show)
+    firstTypeParam(List(tpe)) match
+      case null => Expr(tpe.show)
+      case param =>
+        report.errorAndAbort(
+          s"No TypeRepr for ${tpe.show}: type parameter ${param.name} is not known here. " +
+            s"Add a `TypeRepr[...]` context parameter or make the enclosing method `inline`.",
+        )
   }
