@@ -254,10 +254,10 @@ aliases expanded.
 val name: String = TypeRepr[List[Int]] // "scala.collection.immutable.List[scala.Int]"
 ```
 
-`TypeRepr.show[T]` gives the same name as a literal, which `compiletime.error` needs; `TypeRepr[T]` does not work there.
+`compiletime.error` needs a literal, which `asLiteral` gives.
 
 ```scala
-inline def missing[T]: Unit = compiletime.error("No instance for " + TypeRepr.show[T])
+inline def missing[T]: Unit = compiletime.error("No instance for " + TypeRepr[T].asLiteral)
 ```
 
 ## License

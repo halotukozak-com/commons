@@ -1,9 +1,8 @@
-package halotukozak.commons
-
-import language.experimental.captureChecking
-import language.experimental.separationChecking
+package halotukozak
+package commons
 
 import scala.annotation.{publicInBinary, tailrec}
+import scala.language.experimental.{captureChecking, separationChecking}
 import scala.quoted.*
 
 /**
@@ -13,16 +12,19 @@ import scala.quoted.*
  * `T` has to be known at the call site. A generic method needs a `TypeRepr[T]` context parameter or has to be `inline`.
  * An instance found by implicit search (`summon`, a context parameter) sees `T` with its aliases expanded.
  */
-opaque type TypeRepr[T <: AnyKind] <: String = String
+opaque type TypeRepr[T <: AnyKind] <: String & Singleton & { type Repr <: String & Singleton } = String & Singleton {
+  type Repr <: String & Singleton
+}
 
 object TypeRepr:
+
+  extension [T <: AnyKind](repr: TypeRepr[T])
+    transparent inline def asLiteral: repr.Repr = compiletime.constValue[repr.Repr]
+
   // calls the macro directly: implicit search would hand it `T` with aliases already expanded
-  inline def apply[T <: AnyKind]: TypeRepr[T] = ${ typeReprImpl[T] }
+  transparent inline def apply[T <: AnyKind]: TypeRepr[T] = ${ typeReprImpl[T] }
 
-  inline given [T <: AnyKind] => TypeRepr[T] = ${ typeReprImpl[T] }
-
-  /** The same name as a literal `String`, for places that need a constant, such as `compiletime.error`. */
-  transparent inline def show[T <: AnyKind]: String = ${ typeReprImpl[T] }
+  transparent inline given [T <: AnyKind] => TypeRepr[T] = apply[T]
 
   @publicInBinary private[halotukozak] def typeReprImpl[T <: AnyKind: Type](using Quotes): Expr[TypeRepr[T]] = {
     import quotes.reflect.{TypeRepr as Repr, *}
@@ -59,7 +61,10 @@ object TypeRepr:
 
     val tpe = strip(Repr.of[T])
     firstTypeParam(List(tpe)) match
-      case null => Expr(tpe.show)
+      case null =>
+        Literal(StringConstant(tpe.show)).asExpr match
+          case '{ type const <: String & scala.Singleton; $const: const } =>
+            '{ $const.asInstanceOf[TypeRepr[T] & const & { type Repr = const }] }
       case param =>
         report.errorAndAbort(
           s"No TypeRepr for ${tpe.show}: type parameter ${param.name} is not known here. " +
