@@ -12,19 +12,13 @@ import scala.quoted.*
  * `T` has to be known at the call site. A generic method needs a `TypeRepr[T]` context parameter or has to be `inline`.
  * An instance found by implicit search (`summon`, a context parameter) sees `T` with its aliases expanded.
  */
-opaque type TypeRepr[T <: AnyKind] <: String & Singleton & { type Repr <: String & Singleton } = String & Singleton {
-  type Repr <: String & Singleton
-}
+opaque type TypeRepr[T <: AnyKind] <: String { type Repr <: String } = String { type Repr <: String }
 
 object TypeRepr:
 
-  extension [T <: AnyKind](repr: TypeRepr[T])
-    transparent inline def asLiteral: repr.Repr = compiletime.constValue[repr.Repr]
+  inline def apply[T <: AnyKind: TypeRepr as tr]: tr.Repr = compiletime.constValue[tr.Repr]
 
-  // calls the macro directly: implicit search would hand it `T` with aliases already expanded
-  transparent inline def apply[T <: AnyKind]: TypeRepr[T] = ${ typeReprImpl[T] }
-
-  transparent inline given [T <: AnyKind] => TypeRepr[T] = apply[T]
+  transparent inline given [T <: AnyKind] => TypeRepr[T] = ${ typeReprImpl[T] }
 
   @publicInBinary private[halotukozak] def typeReprImpl[T <: AnyKind: Type](using Quotes): Expr[TypeRepr[T]] = {
     import quotes.reflect.{TypeRepr as Repr, *}
@@ -60,14 +54,15 @@ object TypeRepr:
       case other => other
 
     val tpe = strip(Repr.of[T])
-    firstTypeParam(List(tpe)) match
+    firstTypeParam(List(tpe)) match {
       case null =>
-        Literal(StringConstant(tpe.show)).asExpr match
-          case '{ type const <: String & scala.Singleton; $const: const } =>
-            '{ $const.asInstanceOf[TypeRepr[T] & const & { type Repr = const }] }
+        Expr(tpe.show) match
+          case '{ type const <: String; $const: const } =>
+            '{ $const.asInstanceOf[const & TypeRepr[T] { type Repr = const }] }
       case param =>
         report.errorAndAbort(
           s"No TypeRepr for ${tpe.show}: type parameter ${param.name} is not known here. " +
             s"Add a `TypeRepr[...]` context parameter or make the enclosing method `inline`.",
         )
+    }
   }

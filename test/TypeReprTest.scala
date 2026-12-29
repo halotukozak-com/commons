@@ -210,7 +210,7 @@ class TypeReprTest extends munit.FunSuite:
     assert(errors.contains("type parameter A is not known here"), errors)
 
   test("asLiteral is a constant usable in compiletime.error"):
-    inline def fail[T](): Unit = scala.compiletime.error("no instance for " + TypeRepr[T].asLiteral)
+    inline def fail[T](): Unit = compiletime.error("no instance for " + TypeRepr[T])
     check(TypeRepr[Ints], s"$fixtures.Ints")
     val errors = compileErrors("fail[Inner]()")
     assert(errors.contains(s"no instance for $fixtures.Inner"), errors)
