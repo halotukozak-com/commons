@@ -6,6 +6,7 @@ class TypeReprPureTest extends munit.FunSuite:
 
   test("direct use"):
     check(TypeRepr[Array[Int]], "scala.Array[scala.Int]")
+    check(TypeRepr[Array[String | Null]], "scala.Array[scala.Predef.String | scala.Null]")
     check(TypeRepr[Int => Int], "scala.Function1[scala.Int, scala.Int]")
     check(TypeRepr[Int ?=> Int], "scala.ContextFunction1[scala.Int, scala.Int]")
 

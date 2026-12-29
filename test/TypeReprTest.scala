@@ -23,6 +23,7 @@ object TypeReprFixtures:
   type Elem[X] = X match
     case List[a] => a
 
+// `Array[Int]`, `Int => String` and `File^` are rejected here by Scala 3.9.0, see `TypeReprPureTest`
 class TypeReprTest extends munit.FunSuite:
   import TypeReprFixtures.*
 
@@ -58,8 +59,6 @@ class TypeReprTest extends munit.FunSuite:
     )
 
   test("arrays"):
-    check(TypeRepr[Array[Int]], "scala.Array[scala.Int]")
-    check(TypeRepr[Array[String | Null]], s"scala.Array[$string | scala.Null]")
     check(TypeRepr[IArray[Byte]], "scala.IArray$package.IArray[scala.Byte]")
 
   test("user-defined types"):
@@ -113,7 +112,6 @@ class TypeReprTest extends munit.FunSuite:
 
   test("function types"):
     check(TypeRepr[Int -> String], s"scala.Function1[scala.Int, $string]")
-    check(TypeRepr[Int => String], s"scala.ImpureFunction1[scala.Int, $string]")
     check(TypeRepr[Int ?-> String], s"scala.ContextFunction1[scala.Int, $string]")
     check(TypeRepr[(Int, String) -> Boolean], s"scala.Function2[scala.Int, $string, scala.Boolean]")
     check(TypeRepr[() -> Unit], "scala.Function0[scala.Unit]")
@@ -140,7 +138,6 @@ class TypeReprTest extends munit.FunSuite:
     check(TypeRepr[Elem[List[Int]]], "scala.Int")
 
   test("captures and annotations are left out"):
-    check(TypeRepr[File^], s"$fixtures.File")
     check(TypeRepr[File^{}], s"$fixtures.File")
     check(TypeRepr[List[File^]], s"$list[$fixtures.File]")
     check(TypeRepr[() -> File^], s"scala.Function0[$fixtures.File]")
