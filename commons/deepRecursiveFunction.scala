@@ -35,7 +35,7 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
     .newVal(
       parent = methSymbol,
       name = Symbol.freshName("memoizedResults"),
-      tpe = TypeRepr.of[mutable.Map[Any, TailRec[T]]],
+      tpe = TypeRepr.of[mutable.Map[Any, T]],
       flags = Flags.EmptyFlags,
       privateWithin = Symbol.noSymbol,
     )
@@ -272,7 +272,7 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
             )
       Block(List(other), transformBlock(rest, expr, cont))
 
-  val memoizedResultsValDef = memoizedResultsSymbol.?>(ValDef(_, Some('{ mutable.Map.empty[Any, TailRec[T]] }.asTerm)))
+  val memoizedResultsValDef = memoizedResultsSymbol.?>(ValDef(_, Some('{ mutable.Map.empty[Any, T] }.asTerm)))
 
   val loopDefDef = DefDef(
     loopMethod,
@@ -286,12 +286,23 @@ def deepRecursiveImpl[T](body: Expr[T], memoized: Boolean)(using Quotes, Type[T]
         case null =>
           Some(loopBody)
         case valDef =>
-          val map = Ref(valDef.symbol).asExprOf[mutable.Map[Any, TailRec[T]]]
+          val map = Ref(valDef.symbol).asExprOf[mutable.Map[Any, T]]
           val arguments: Expr[Any] = args.flatten match
             case List(single) => single.asExpr
             case multiple => Expr.ofTupleFromSeq(multiple.map(_.asExpr))
 
-          Some('{ $map.getOrElseUpdate($arguments, ${ loopBody.asExprOf[TailRec[T]] }) }.asTerm.changeOwner(loopMethod))
+          // the table holds results, not `TailRec`s: a cached `TailRec` would run its whole subtree again on every hit
+          val memoizedBody = '{
+            val key = $arguments
+            $map.get(key) match
+              case Some(result) => done(result)
+              case None =>
+                ${ loopBody.asExprOf[TailRec[T]] }.map { result =>
+                  $map.update(key, result)
+                  result
+                }
+          }
+          Some(memoizedBody.asTerm.changeOwner(loopMethod))
       }
     },
   )

@@ -178,6 +178,20 @@ class DeepRecursiveMemoizedFunctionTest extends munit.FunSuite:
     assert(calls <= 31, s"expected at most 31 calls with memoization, got $calls")
   }
 
+  test("memoizes results, so a cache hit does not run the subtree again") {
+    var resumed = 0
+    def countedFib(n: Int): Int = deepRecursiveMemoized:
+      if n < 2 then n
+      else
+        val previous = countedFib(n - 1)
+        resumed += 1
+        previous + countedFib(n - 2)
+
+    assertEquals(countedFib(20), plainFib(20))
+    // the code after a recursive call runs once per distinct argument that recurses (2..20)
+    assertEquals(resumed, 19)
+  }
+
   test("memoizes multi-parameter calls (the key is a Tuple, not a single value)") {
     var calls = 0
     def countedChoose(n: Int, k: Int): Long = deepRecursiveMemoized:
