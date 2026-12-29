@@ -21,15 +21,9 @@ object TypeRepr:
   // a macro of its own: implicit search would expand aliases in `T`, and an opaque result would not be a literal
   transparent inline def apply[T <: AnyKind]: String = ${ literalImpl[T] }
 
-  inline given [T <: AnyKind] => TypeRepr[T] = ${ typeReprImpl[T] }
+  inline given [T <: AnyKind] => TypeRepr[T] = apply[T]
 
-  @publicInBinary private[halotukozak] def literalImpl[T <: AnyKind: Type](using Quotes): Expr[String] =
-    Expr(nameOf[T])
-
-  @publicInBinary private[halotukozak] def typeReprImpl[T <: AnyKind: Type](using Quotes): Expr[TypeRepr[T]] =
-    '{ ${ Expr(nameOf[T]) }: TypeRepr[T] }
-
-  private def nameOf[T <: AnyKind: Type](using Quotes): String = {
+  @publicInBinary private[halotukozak] def literalImpl[T <: AnyKind: Type](using Quotes): Expr[String] = {
     import quotes.reflect.{TypeRepr as Repr, *}
 
     @tailrec def firstTypeParam(pending: List[Repr]): Maybe[Symbol] = pending match
@@ -64,7 +58,7 @@ object TypeRepr:
 
     val tpe = strip(Repr.of[T])
     firstTypeParam(List(tpe)) match
-      case null => tpe.show
+      case null => Expr(tpe.show)
       case param =>
         report.errorAndAbort(
           s"No TypeRepr for ${tpe.show}: type parameter ${param.name} is not known here. " +
