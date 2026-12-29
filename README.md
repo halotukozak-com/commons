@@ -244,20 +244,25 @@ Expr.ofRefinedTuple(List(Expr(1), Expr("a"))) // Expr[Tuple], typed as (1, "a")
 
 ### Type names
 
-`TypeRepr[T]` is a `String` holding the name of `T` as the compiler prints it: fully qualified, with aliases and
-opaque types kept as written, and annotations (captures included) left out, except inside type
-lambdas and match types. `T` can be higher-kinded. An unknown type
-parameter is a compile error. An instance found by implicit search (`summon`, a context parameter) sees `T` with its
-aliases expanded.
+`TypeRepr[T]` is the name of `T` as the compiler prints it: fully qualified, with aliases and opaque types kept as
+written, and annotations (captures included) left out, except inside type lambdas and match types. `T` can be
+higher-kinded. An unknown type parameter is a compile error.
 
 ```scala
 val name: String = TypeRepr[List[Int]] // "scala.collection.immutable.List[scala.Int]"
 ```
 
-`compiletime.error` needs a literal, which `asLiteral` gives.
+The result is a literal, so it works in `compiletime.error`.
 
 ```scala
-inline def missing[T]: Unit = compiletime.error("No instance for " + TypeRepr[T].asLiteral)
+inline def missing[T]: Unit = compiletime.error("No instance for " + TypeRepr[T])
+```
+
+`TypeRepr[T]` is also a type: a `String` to pass along as a context parameter. A generic method gets the name with
+`summon`, and sees `T` with its aliases expanded.
+
+```scala
+def codecName[T: TypeRepr]: String = summon[TypeRepr[T]]
 ```
 
 ## License

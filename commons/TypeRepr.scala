@@ -9,18 +9,29 @@ import scala.quoted.*
  * The name of `T` as the compiler prints it: fully qualified, with aliases and opaque types kept as written and
  * annotations, captures included, left out (except inside type lambdas and match types).
  *
- * `T` has to be known at the call site. A generic method needs a `TypeRepr[T]` context parameter or has to be `inline`.
+ * `TypeRepr[T]` gives the name as a literal, so it also works in `compiletime.error`. `T` has to be known where it is
+ * written. A generic method either is `inline` or takes a `TypeRepr[T]` context parameter and `summon`s it.
+ *
  * An instance found by implicit search (`summon`, a context parameter) sees `T` with its aliases expanded.
  */
 opaque type TypeRepr[T <: AnyKind] <: String { type Repr <: String } = String { type Repr <: String }
 
 object TypeRepr:
 
-  inline def apply[T <: AnyKind: TypeRepr as tr]: tr.Repr = compiletime.constValue[tr.Repr]
+  // a macro of its own: implicit search would expand aliases in `T`, and an opaque result would not be a literal
+  transparent inline def apply[T <: AnyKind]: String = ${ literalImpl[T] }
 
   transparent inline given [T <: AnyKind] => TypeRepr[T] = ${ typeReprImpl[T] }
 
-  @publicInBinary private[halotukozak] def typeReprImpl[T <: AnyKind: Type](using Quotes): Expr[TypeRepr[T]] = {
+  @publicInBinary private[halotukozak] def literalImpl[T <: AnyKind: Type](using Quotes): Expr[String] =
+    Expr(nameOf[T])
+
+  @publicInBinary private[halotukozak] def typeReprImpl[T <: AnyKind: Type](using Quotes): Expr[TypeRepr[T]] =
+    Expr(nameOf[T]) match
+      case '{ type const <: String; $const: const } =>
+        '{ $const.asInstanceOf[const & TypeRepr[T] { type Repr = const }] }
+
+  private def nameOf[T <: AnyKind: Type](using Quotes): String = {
     import quotes.reflect.{TypeRepr as Repr, *}
 
     @tailrec def firstTypeParam(pending: List[Repr]): Maybe[Symbol] = pending match
@@ -54,15 +65,11 @@ object TypeRepr:
       case other => other
 
     val tpe = strip(Repr.of[T])
-    firstTypeParam(List(tpe)) match {
-      case null =>
-        Expr(tpe.show) match
-          case '{ type const <: String; $const: const } =>
-            '{ $const.asInstanceOf[const & TypeRepr[T] { type Repr = const }] }
+    firstTypeParam(List(tpe)) match
+      case null => tpe.show
       case param =>
         report.errorAndAbort(
           s"No TypeRepr for ${tpe.show}: type parameter ${param.name} is not known here. " +
-            s"Add a `TypeRepr[...]` context parameter or make the enclosing method `inline`.",
+            "`summon` a `TypeRepr[...]` context parameter or make the enclosing method `inline`.",
         )
-    }
   }

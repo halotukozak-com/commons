@@ -167,6 +167,10 @@ class TypeReprTest extends munit.FunSuite:
     val errors = compileErrors("def generic[A]: String = TypeRepr[A]")
     assert(errors.contains("type parameter A is not known here"), errors)
 
+  test("a context parameter has to be summoned"):
+    val errors = compileErrors("def generic[A: TypeRepr]: String = TypeRepr[A]")
+    assert(errors.contains("type parameter A is not known here"), errors)
+
   test("rejects an unknown class type parameter"):
     val errors = compileErrors("class Generic[A] { val name: String = TypeRepr[A] }")
     assert(errors.contains("type parameter A is not known here"), errors)
@@ -209,7 +213,7 @@ class TypeReprTest extends munit.FunSuite:
     val errors = compileErrors("def generic[A]: String = TypeRepr[A match { case Int => String; case _ => Boolean }]")
     assert(errors.contains("type parameter A is not known here"), errors)
 
-  test("asLiteral is a constant usable in compiletime.error"):
+  test("is a literal usable in compiletime.error"):
     inline def fail[T](): Unit = compiletime.error("no instance for " + TypeRepr[T])
     check(TypeRepr[Ints], s"$fixtures.Ints")
     val errors = compileErrors("fail[Inner]()")
