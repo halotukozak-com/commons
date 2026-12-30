@@ -26,8 +26,8 @@ class RealConsTest extends munit.FunSuite:
     val tup: (1, 2) = (1, 2)
 
     val real = realCons(x, tup)
-    val realPrecise: 5 *: (1, 2) = real
-    assertEquals(realPrecise, (5, 1, 2))
+    assumeIs[5 *: (1, 2)](real)
+    assertEquals(real, (5, 1, 2))
 
     val res = compileErrors(
       """{ val x: 5 = 5; val tup: (1, 2) = (1, 2); val consed = x *: tup; val widened: 5 *: (1, 2) = consed }""",
@@ -40,8 +40,8 @@ class RealConsTest extends munit.FunSuite:
     val tup: ("b", "c") = ("b", "c")
 
     val real = realCons(x, tup)
-    val realPrecise: "a" *: ("b", "c") = real
-    assertEquals(realPrecise, ("a", "b", "c"))
+    assumeIs["a" *: ("b", "c")](real)
+    assertEquals(real, ("a", "b", "c"))
 
     val res = compileErrors(
       """{ val x: "a" = "a"; val tup: ("b", "c") = ("b", "c"); val consed = x *: tup; val widened: "a" *: ("b", "c") = consed }""",

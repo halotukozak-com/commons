@@ -5,7 +5,6 @@ import language.experimental.separationChecking
 
 import scala.quoted.*
 
-// Compile-time only: this code runs inside the compiler, where coverage cannot see it.
 // $COVERAGE-OFF$
 
 extension (companion: Expr.type)
