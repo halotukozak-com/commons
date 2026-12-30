@@ -9,6 +9,8 @@
 //> using options -Ycheck:all
 //> using options -Yexplicit-nulls
 //> using options -Wsafe-init -Werror
+// coverage instrumentation crashes the capture checker on the match type in `Tuple.to` (scala.MatchError)
+//> using options -coverage-exclude-classlikes:halotukozak\.commons\.TupleOps.*
 // the tests exercise `T | Null` on purpose, and evaluate expressions only to see whether they throw
 //> using test.options "-Wconf:msg=inferred to be union type:s" "-Wconf:msg=unused value:s"
 // methods past the compiler's hardcoded 3000-node coverage-instrumentation threshold (not configurable)

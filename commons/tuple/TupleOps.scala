@@ -6,7 +6,6 @@ import language.experimental.separationChecking
 import scala.collection.Factory
 import scala.compiletime.ops.boolean.||
 import scala.compiletime.ops.int.S
-import scala.reflect.ClassTag
 
 extension (tup: Tuple) {
   def foreach(f: [t] => t => Unit): Unit = tup.productIterator.foreach(f[Any](_))
@@ -19,18 +18,13 @@ extension (tup: Tuple) {
     : Tuple.Map[tup.type, [X] =>> F[X & T]] =
     tup.map[[X] =>> F[X & T]]([t] => (t: t) => f(t.asInstanceOf[t & T]))
 
-  def toArrayOf[T](using tup.type containsOnly T)(using ClassTag[T]): Array[T]^ = tup match
-    case EmptyTuple => Array.empty[T]
-    case self: Product =>
-      val arr = new Array[T](self.productArity)
-      var i = 0
-      while i < arr.length do
-        arr(i) = self.productElement(i).asInstanceOf[T]
-        i += 1
-      arr
-
-  def to[T](using tup.type containsOnly T)[C](factory: Factory[T, C]): C =
-    factory.fromSpecific(tup.productIterator.asInstanceOf[Iterator[T]])
+  def to[C](
+    using ev: tup.type containsOnly ?,
+  )(
+    factory: Factory[ev.type match { case containsOnly[_, t] => t }, C],
+  ): C = factory.fromSpecific(
+    tup.productIterator.asInstanceOf[Iterator[ev.type match { case containsOnly[_, t] => t }]],
+  )
 }
 
 type Indices[Tup <: Tuple] <: Tuple = Tup match

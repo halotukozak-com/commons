@@ -195,8 +195,8 @@ There is no `counts(i) += 1`, because it would not be atomic. On Scala.js the ar
 ```scala
 val t = (1, 2, 3)
 
-t.to[Int](List)                                   // List(1, 2, 3)
-t.toArrayOf[Int]                                  // Array(1, 2, 3)
+t.to(List)                                        // List(1, 2, 3)
+t.to(Array)                                       // Array(1, 2, 3)
 t.mapAs[Int]([x <: Int] => (n: x) => Option(n))   // (Some(1), Some(2), Some(3))
 t.foreach([x] => (n: x) => println(n))
 t.indices                                         // (0, 1, 2)
@@ -204,13 +204,13 @@ t.indices                                         // (0, 1, 2)
 realCons(0, t)                                    // typed as 0.type *: t.type
 ```
 
-`to`, `toArrayOf` and `mapAs` require the evidence `containsOnly`, which you can ask for too:
+`to` and `mapAs` require the evidence `containsOnly`, which you can ask for too:
 
 ```scala
-def total[T <: Tuple](t: T)(using T containsOnly Int): Int = t.to[Int](List).sum
+def wrap[T <: Tuple](t: T)(using T containsOnly Int) = t.mapAs[Int]([x <: Int] => (n: x) => List(n))
 
-total((1, 2, 3))   // 6
-total((1, "a"))    // does not compile
+wrap((1, 2, 3))   // (List(1), List(2), List(3))
+wrap((1, "a"))    // does not compile
 ```
 
 ## Expr derivation
