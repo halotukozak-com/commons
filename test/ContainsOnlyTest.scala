@@ -1,4 +1,5 @@
-package halotukozak.commons
+package halotukozak
+package commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
@@ -10,19 +11,19 @@ class ContainsOnlyTest extends munit.FunSuite:
   // --- given instance: evidence is summoned correctly ---
 
   test("given: evidence available for EmptyTuple") {
-    summon[EmptyTuple containsOnly Int]
+    assumeExists[EmptyTuple containsOnly Int]
   }
 
   test("given: evidence available for (Int, Int, Int)") {
-    summon[(Int, Int, Int) containsOnly Int]
+    assumeExists[(Int, Int, Int) containsOnly Int]
   }
 
   test("given: evidence available for (String, String)") {
-    summon[(String, String) containsOnly String]
+    assumeExists[(String, String) containsOnly String]
   }
 
   test("given: evidence available for single element") {
-    summon[Tuple1[Int] containsOnly Int]
+    assumeExists[Tuple1[Int] containsOnly Int]
   }
 
   test("given: no evidence for heterogeneous tuple") {
@@ -155,25 +156,25 @@ class ContainsOnlyTest extends munit.FunSuite:
 
     class Banana extends Fruit
 
-    summon[(Fruit, Fruit) containsOnly Fruit]
+    assumeExists[(Fruit, Fruit) containsOnly Fruit]
     // Since (Apple, Apple) <: (Fruit, Fruit)
     // and containsOnly is -Tup
     // then containsOnly[(Fruit, Fruit), Fruit] <: containsOnly[(Apple, Apple), Fruit]
-    summon[(Apple, Apple) containsOnly Fruit]
+    assumeExists[(Apple, Apple) containsOnly Fruit]
 
     type Super
     type A <: Super
     type B <: Super
 
-    summon[(A, A) containsOnly Super]
-    summon[(A, B) containsOnly Super]
+    assumeExists[(A, A) containsOnly Super]
+    assumeExists[(A, B) containsOnly Super]
   }
 
   test("containsOnly is covariant in T: singleton widens to Int") {
     val tuple: Tuple = (3, 3, 3)
     given (tuple.type containsOnly 3) = containsOnly.refl
 
-    summon[tuple.type containsOnly Int]
+    assumeExists[tuple.type containsOnly Int]
   }
 
   test("containsOnly is covariant in T: subclass widens to superclass") {
@@ -184,7 +185,7 @@ class ContainsOnlyTest extends munit.FunSuite:
 
     given (tuple.type containsOnly Apple) = containsOnly.refl
 
-    summon[tuple.type containsOnly Fruit]
+    assumeExists[tuple.type containsOnly Fruit]
   }
 
   test("containsOnly is covariant in T: abstract type bound widens") {
@@ -195,60 +196,60 @@ class ContainsOnlyTest extends munit.FunSuite:
 
     given (tuple.type containsOnly A) = containsOnly.refl
 
-    summon[tuple.type containsOnly Super]
+    assumeExists[tuple.type containsOnly Super]
   }
 
   test("containsOnly is covariant in T: String literal widens to String") {
     val tuple: Tuple = ("a", "b")
     given (tuple.type containsOnly "a") = containsOnly.refl
 
-    summon[tuple.type containsOnly String]
+    assumeExists[tuple.type containsOnly String]
   }
 
   test("any tuple containsOnly Any without explicit evidence") {
     val tuple = ("a", "b")
 
-    summon[tuple.type containsOnly Any]
+    assumeExists[tuple.type containsOnly Any]
   }
 
   test("heterogeneous tuple containsOnly Any") {
-    summon[(Int, String, Boolean) containsOnly Any]
+    assumeExists[(Int, String, Boolean) containsOnly Any]
   }
 
   test("abstract Tuple containsOnly Any") {
     val tuple: Tuple = (1, "x", true)
 
-    summon[tuple.type containsOnly Any]
+    assumeExists[tuple.type containsOnly Any]
   }
 
   test("EmptyTuple containsOnly Any") {
-    summon[EmptyTuple containsOnly Any]
+    assumeExists[EmptyTuple containsOnly Any]
   }
 
   test("nested tuple containsOnly Any") {
-    summon[((Int, Int), (String, String)) containsOnly Any]
+    assumeExists[((Int, Int), (String, String)) containsOnly Any]
   }
 
   test("Tuple.Concat preserves containsOnly") {
     val tuple1 = ("one", "two", "three")
     val tuple2 = ("four", "five")
 
-    summon[Tuple.Concat[tuple1.type, tuple2.type] containsOnly String]
+    assumeExists[Tuple.Concat[tuple1.type, tuple2.type] containsOnly String]
 
     import Tuple.++
-    summon[(tuple1.type ++ tuple2.type) containsOnly String]
+    assumeExists[(tuple1.type ++ tuple2.type) containsOnly String]
   }
 
   test("Tuple.Tail preserves containsOnly") {
     val tuple = ("one", "two", "three")
 
-    summon[Tuple.Tail[tuple.type] containsOnly String]
+    assumeExists[Tuple.Tail[tuple.type] containsOnly String]
   }
 
   test("Tuple.Reverse preserves containsOnly") {
     val tuple = ("one", "two", "three")
 
-    summon[Tuple.Reverse[tuple.type] containsOnly String]
+    assumeExists[Tuple.Reverse[tuple.type] containsOnly String]
   }
 
   test("Tuple.Elem gives evidence at an arbitrary index") {
@@ -257,30 +258,30 @@ class ContainsOnlyTest extends munit.FunSuite:
 
     // N=0 is deliberately not tested here: it collides with the dedicated Head evidence
     // (both reduce to the same type), which is exactly why Elem is given lower priority.
-    summon[Tuple.Elem[tuple.type, 1] <:< String]
-    summon[Tuple.Elem[tuple.type, 2] <:< String]
+    assumeExists[Tuple.Elem[tuple.type, 1] <:< String]
+    assumeExists[Tuple.Elem[tuple.type, 2] <:< String]
   }
 
   test("Tuple.Init preserves containsOnly") {
     val tuple = ("one", "two", "three")
 
-    summon[Tuple.Init[tuple.type] containsOnly String]
+    assumeExists[Tuple.Init[tuple.type] containsOnly String]
   }
 
   test("Tuple.Take preserves containsOnly") {
     val tuple = ("one", "two", "three")
 
-    summon[Tuple.Take[tuple.type, 0] containsOnly String]
-    summon[Tuple.Take[tuple.type, 2] containsOnly String]
-    summon[Tuple.Take[tuple.type, 3] containsOnly String]
+    assumeExists[Tuple.Take[tuple.type, 0] containsOnly String]
+    assumeExists[Tuple.Take[tuple.type, 2] containsOnly String]
+    assumeExists[Tuple.Take[tuple.type, 3] containsOnly String]
   }
 
   test("Tuple.Drop preserves containsOnly") {
     val tuple = ("one", "two", "three")
 
-    summon[Tuple.Drop[tuple.type, 0] containsOnly String]
-    summon[Tuple.Drop[tuple.type, 1] containsOnly String]
-    summon[Tuple.Drop[tuple.type, 3] containsOnly String]
+    assumeExists[Tuple.Drop[tuple.type, 0] containsOnly String]
+    assumeExists[Tuple.Drop[tuple.type, 1] containsOnly String]
+    assumeExists[Tuple.Drop[tuple.type, 3] containsOnly String]
   }
 
   test("Tuple.Filter preserves containsOnly") {
@@ -290,7 +291,7 @@ class ContainsOnlyTest extends munit.FunSuite:
       case String => true
       case _ => false
 
-    summon[Tuple.Filter[tuple.type, IsString] containsOnly String]
+    assumeExists[Tuple.Filter[tuple.type, IsString] containsOnly String]
   }
 
   test("Tuple.Filter preserves containsOnly for an abstract Tuple") {
@@ -301,42 +302,42 @@ class ContainsOnlyTest extends munit.FunSuite:
       case String => true
       case _ => false
 
-    summon[Tuple.Filter[tuple.type, IsString] containsOnly String]
+    assumeExists[Tuple.Filter[tuple.type, IsString] containsOnly String]
   }
 
   test("Tuple.Union gives evidence for the union of all elements") {
     val tuple: Tuple = ("one", "two", "three")
     given tuple.type containsOnly String = containsOnly.refl
 
-    summon[Tuple.Union[tuple.type] <:< String]
+    assumeExists[Tuple.Union[tuple.type] <:< String]
   }
 
   test("Tuple.Append preserves containsOnly") {
     val tuple = ("one", "two", "three")
 
-    summon[Tuple.Append[tuple.type, "four"] containsOnly String]
+    assumeExists[Tuple.Append[tuple.type, "four"] containsOnly String]
 
     import Tuple.:*
-    summon[(tuple.type :* "four") containsOnly String]
+    assumeExists[(tuple.type :* "four") containsOnly String]
   }
 
   test("Tuple.Append preserves containsOnly for an abstract Tuple") {
     val tuple: Tuple = ("one", "two", "three")
     given tuple.type containsOnly String = containsOnly.refl
 
-    summon[Tuple.Append[tuple.type, "four"] containsOnly String]
+    assumeExists[Tuple.Append[tuple.type, "four"] containsOnly String]
   }
 
   test("Tuple.Map with a constant function preserves containsOnly (already supported)") {
     type Es = (Int, String, Boolean)
 
-    summon[Tuple.Map[Es, [_] =>> List[Int]] containsOnly List[Int]]
+    assumeExists[Tuple.Map[Es, [_] =>> List[Int]] containsOnly List[Int]]
   }
 
   test("Tuple.Map with a covariant type constructor preserves containsOnly (already supported)") {
     val tuple = (1, 2, 3)
 
-    summon[Tuple.Map[tuple.type, Option] containsOnly Option[Any]]
+    assumeExists[Tuple.Map[tuple.type, Option] containsOnly Option[Any]]
   }
 
   test(
@@ -346,7 +347,7 @@ class ContainsOnlyTest extends munit.FunSuite:
     given tuple.type containsOnly Int = containsOnly.refl
 
     // Union[Tup] = Fold[Tup, Nothing, [x, y] =>> x | y] — this specific instantiation is covered.
-    summon[Tuple.Union[tuple.type] <:< Int]
+    assumeExists[Tuple.Union[tuple.type] <:< Int]
 
     // A generic Fold isn't: nothing constrains F to preserve "all elements are T" (F could
     // produce a String out of Ints, e.g. `[x, y] =>> String`), so no sound blanket given can exist.
@@ -355,13 +356,13 @@ class ContainsOnlyTest extends munit.FunSuite:
   test("Tuple.Split preserves containsOnly via the existing Take/Drop givens") {
     val tuple = ("one", "two", "three", "four")
 
-    summon[Tuple.Take[tuple.type, 2] containsOnly String]
-    summon[Tuple.Drop[tuple.type, 2] containsOnly String]
+    assumeExists[Tuple.Take[tuple.type, 2] containsOnly String]
+    assumeExists[Tuple.Drop[tuple.type, 2] containsOnly String]
 
     // Tuple.Split[Tup, N] = (Take[Tup, N], Drop[Tup, N]) — a 2-tuple of tuples, not itself
     // homogeneous in String, so it needs no dedicated given; each half is already covered.
     val split: Tuple.Split[tuple.type, 2] = (("one", "two"), ("three", "four"))
     val (taken, dropped) = split
-    summon[taken.type containsOnly String]
-    summon[dropped.type containsOnly String]
+    assumeExists[taken.type containsOnly String]
+    assumeExists[dropped.type containsOnly String]
   }

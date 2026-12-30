@@ -11,13 +11,13 @@ class MetaContainsOnlyTest extends munit.FunSuite:
   class A2 extends annotation.RefiningAnnotation
 
   test("(Meta @A1) *: EmptyTuple containsOnly Meta") {
-    summon[((Meta @A1) *: EmptyTuple) containsOnly Meta]
+    assumeExists[((Meta @A1) *: EmptyTuple) containsOnly Meta]
   }
 
   test("(Meta @A1, Meta @A2) containsOnly Meta") {
-    summon[((Meta @A1) *: (Meta @A2) *: EmptyTuple) containsOnly Meta]
+    assumeExists[((Meta @A1) *: (Meta @A2) *: EmptyTuple) containsOnly Meta]
   }
 
   test("given: evidence summons for (Meta @A1, Meta @A2)") {
-    summon[((Meta @A1) *: (Meta @A2) *: EmptyTuple) containsOnly Meta]
+    assumeExists[((Meta @A1) *: (Meta @A2) *: EmptyTuple) containsOnly Meta]
   }

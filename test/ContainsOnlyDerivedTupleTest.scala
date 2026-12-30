@@ -1,4 +1,5 @@
-package halotukozak.commons
+package halotukozak
+package commons
 
 import language.experimental.captureChecking
 import language.experimental.separationChecking
@@ -14,11 +15,11 @@ class ContainsOnlyDerivedTupleTest extends munit.FunSuite:
       check[Tuple.Init[T]]
       check[Tuple.Reverse[T]]
       check[Tuple.Concat[T, T]]
-      summon[Tuple.Zip[T, T] containsOnly (Int, Int)]: Unit
+      assumeExists[Tuple.Zip[T, T] containsOnly (Int, Int)]
     derived[(Int, Int)]
 
   test("mapped tuples are covered by the mapping's result"):
     def mapped[T <: Tuple]: Unit =
-      summon[Tuple.Map[T, [_] =>> Int] containsOnly Int]: Unit
-      summon[Tuple.Map[T, List] containsOnly List[Any]]: Unit
+      assumeExists[Tuple.Map[T, [_] =>> Int] containsOnly Int]
+      assumeExists[Tuple.Map[T, List] containsOnly List[Any]]
     mapped[(Int, String)]
