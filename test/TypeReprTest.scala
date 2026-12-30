@@ -23,7 +23,6 @@ object TypeReprFixtures:
   type Elem[X] = X match
     case List[a] => a
 
-// `Array[Int]`, `Int => String` and `File^` are rejected here by Scala 3.9.0, see `TypeReprPureTest`
 class TypeReprTest extends munit.FunSuite:
   import TypeReprFixtures.*
 
@@ -59,6 +58,8 @@ class TypeReprTest extends munit.FunSuite:
     )
 
   test("arrays"):
+    check(TypeRepr[Array[Int]], "scala.Array[scala.Int]")
+    check(TypeRepr[Array[String | Null]], s"scala.Array[$string | scala.Null]")
     check(TypeRepr[IArray[Byte]], "scala.IArray$package.IArray[scala.Byte]")
 
   test("user-defined types"):
@@ -111,6 +112,7 @@ class TypeReprTest extends munit.FunSuite:
     check(TypeRepr[List[Int | String]], s"$list[scala.Int | $string]")
 
   test("function types"):
+    check(TypeRepr[Int => String], s"scala.ImpureFunction1[scala.Int, $string]")
     check(TypeRepr[Int -> String], s"scala.Function1[scala.Int, $string]")
     check(TypeRepr[Int ?-> String], s"scala.ContextFunction1[scala.Int, $string]")
     check(TypeRepr[(Int, String) -> Boolean], s"scala.Function2[scala.Int, $string, scala.Boolean]")
@@ -138,6 +140,7 @@ class TypeReprTest extends munit.FunSuite:
     check(TypeRepr[Elem[List[Int]]], "scala.Int")
 
   test("captures and annotations are left out"):
+    check(TypeRepr[File^], s"$fixtures.File")
     check(TypeRepr[File^{}], s"$fixtures.File")
     check(TypeRepr[List[File^]], s"$list[$fixtures.File]")
     check(TypeRepr[() -> File^], s"scala.Function0[$fixtures.File]")
@@ -162,6 +165,10 @@ class TypeReprTest extends munit.FunSuite:
 
   test("rejects an unknown method type parameter"):
     val errors = compileErrors("def generic[A]: String = TypeRepr[A]")
+    assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("a context parameter has to be summoned"):
+    val errors = compileErrors("def generic[A: TypeRepr]: String = TypeRepr[A]")
     assert(errors.contains("type parameter A is not known here"), errors)
 
   test("rejects an unknown class type parameter"):
@@ -205,3 +212,9 @@ class TypeReprTest extends munit.FunSuite:
   test("rejects an unknown type parameter in a match type"):
     val errors = compileErrors("def generic[A]: String = TypeRepr[A match { case Int => String; case _ => Boolean }]")
     assert(errors.contains("type parameter A is not known here"), errors)
+
+  test("is a literal usable in compiletime.error"):
+    inline def fail[T](): Unit = compiletime.error("no instance for " + TypeRepr[T])
+    check(TypeRepr[Ints], s"$fixtures.Ints")
+    val errors = compileErrors("fail[Inner]()")
+    assert(errors.contains(s"no instance for $fixtures.Inner"), errors)
