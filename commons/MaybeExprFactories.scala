@@ -6,6 +6,9 @@ import language.experimental.separationChecking
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
 
+// Compile-time only: this code runs inside the compiler, where coverage cannot see it.
+// $COVERAGE-OFF$
+
 // Opt-in (`import halotukozak.commons.{maybeToExprFactory, maybeFromExprFactory}`), deliberately not in the
 // `ToExprFactory`/`FromExprFactory` companions: an instance for `T | Null` matches any not-yet-inferred type (`T | Null`
 // satisfies every lower bound), so from implicit scope it made unrelated derivations such as `Box(Box("x"))` ambiguous.

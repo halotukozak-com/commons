@@ -5,6 +5,9 @@ import scala.annotation.{publicInBinary, tailrec}
 import scala.language.experimental.{captureChecking, separationChecking}
 import scala.quoted.*
 
+// Compile-time only: this code runs inside the compiler, where coverage cannot see it.
+// $COVERAGE-OFF$
+
 /**
  * The name of `T` as the compiler prints it: fully qualified, with aliases and opaque types kept as written and
  * annotations, captures included, left out (except inside type lambdas and match types).

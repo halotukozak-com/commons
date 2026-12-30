@@ -197,7 +197,6 @@ inline private[halotukozak] def showTypeRepr[T] = ${ showTypeReprImpl[T] }
 
 private[halotukozak] def wontHappen(using Quotes, Position) =
   s"This code should never be executed".dbg
-// $COVERAGE-ON$
 
 private[halotukozak] case class Position(
   startLine: Int,
