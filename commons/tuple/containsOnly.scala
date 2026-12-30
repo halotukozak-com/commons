@@ -64,4 +64,3 @@ object containsOnly extends containsOnlyLowPriority:
 sealed trait containsOnlyLowPriority:
   given [Tup <: Tuple: Of[T], This >: Tup <: Tuple, N <: Int, T] => (Tuple.Elem[This, N] <:< T) =
     <:<.refl.asInstanceOf[(Tuple.Elem[This, N] <:< T)]
-  given Tuple containsOnly Any = containsOnly.refl

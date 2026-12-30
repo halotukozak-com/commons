@@ -137,3 +137,21 @@ class ToTest extends munit.FunSuite:
     assumeIs[List[Int]](result)
     assertEquals(result, List(1, 2, 3, 4))
   }
+
+  test("abstract tuple takes its element type from a given declared next to it") {
+    trait Named:
+      type Names <: Tuple
+      val names: Names
+      given (Names containsOnly String) = containsOnly.refl
+
+    def toList(named: Named) =
+      val result = named.names.to(List)
+      assumeIs[List[String]](result)
+      result
+
+    val named = new Named:
+      type Names = ("a", "b")
+      val names: Names = ("a", "b")
+
+    assertEquals(toList(named), List("a", "b"))
+  }
