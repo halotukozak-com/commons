@@ -6,9 +6,6 @@ import language.experimental.separationChecking
 import scala.collection.Factory
 import scala.compiletime.ops.boolean.||
 import scala.compiletime.ops.int.S
-import scala.reflect.ClassTag
-
-import scala.annotation.publicInBinary
 
 extension (tup: Tuple) {
   def foreach(f: [t] => t => Unit): Unit = tup.productIterator.foreach(f[Any](_))
@@ -20,17 +17,6 @@ extension (tup: Tuple) {
   def mapAs[T](using tup.type containsOnly T)[F[_ <: T]](f: [t <: T] => t => F[t])
     : Tuple.Map[tup.type, [X] =>> F[X & T]] =
     tup.map[[X] =>> F[X & T]]([t] => (t: t) => f(t.asInstanceOf[t & T]))
-
-  @publicInBinary
-  private def toArrayOf[T](using tup.type containsOnly T)(using ClassTag[T]): Array[T]^ = tup match
-    case EmptyTuple => Array.empty[T]
-    case self: Product =>
-      val arr = new Array[T](self.productArity)
-      var i = 0
-      while i < arr.length do
-        arr(i) = self.productElement(i).asInstanceOf[T]
-        i += 1
-      arr
 
   def to[C](
     using ev: tup.type containsOnly ?,
