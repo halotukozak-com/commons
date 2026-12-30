@@ -66,39 +66,39 @@ class IndicesTest extends munit.FunSuite:
   // --- type-level tests ---
 
   test("Indices of EmptyTuple is EmptyTuple") {
-    summon[Indices[EmptyTuple] =:= EmptyTuple]
+    assumeTheSame[Indices[EmptyTuple], EmptyTuple]
   }
 
   test("Indices of single element tuple") {
-    summon[Indices[String *: EmptyTuple] =:= (0 *: EmptyTuple)]
+    assumeTheSame[Indices[String *: EmptyTuple], (0 *: EmptyTuple)]
   }
 
   test("Indices of three element tuple") {
-    summon[Indices[(Int, String, Double)] <:< (0, 1, 2)]
+    assumeSubtype[Indices[(Int, String, Double)], (0, 1, 2)]
   }
 
   test("Indices of five element tuple") {
-    summon[Indices[(Any, Any, Any, Any, Any)] <:< (0, 1, 2, 3, 4)]
+    assumeSubtype[Indices[(Any, Any, Any, Any, Any)], (0, 1, 2, 3, 4)]
   }
 
   test("Indices is a subtype of Tuple") {
-    summon[Indices[(Int, String)] <:< Tuple]
+    assumeSubtype[Indices[(Int, String)], Tuple]
   }
 
   test("Indices element types are literal Int singletons") {
-    summon[Indices[(String, Boolean, Double)] <:< (0, 1, 2)]
-    summon[(0, 1, 2) <:< Indices[(String, Boolean, Double)]]
+    assumeSubtype[Indices[(String, Boolean, Double)], (0, 1, 2)]
+    assumeSubtype[(0, 1, 2), Indices[(String, Boolean, Double)]]
   }
 
   test("Indices of two element tuple at type level") {
-    summon[Indices[(Int, String)] <:< (0, 1)]
-    summon[(0, 1) <:< Indices[(Int, String)]]
+    assumeSubtype[Indices[(Int, String)], (0, 1)]
+    assumeSubtype[(0, 1), Indices[(Int, String)]]
   }
 
   test("IndicesAux starts from given offset") {
-    summon[IndicesAux[(String, Int), 3] <:< (3, 4)]
+    assumeSubtype[IndicesAux[(String, Int), 3], (3, 4)]
   }
 
   test("IndicesAux of EmptyTuple is EmptyTuple") {
-    summon[IndicesAux[EmptyTuple, 5] =:= EmptyTuple]
+    assumeTheSame[IndicesAux[EmptyTuple, 5], EmptyTuple]
   }

@@ -65,33 +65,33 @@ class HasDuplicatesTest extends munit.FunSuite:
   // --- type-level tests ---
 
   test("HasDuplicates of EmptyTuple is false") {
-    summon[HasDuplicates[EmptyTuple] =:= false]
+    assumeTheSame[HasDuplicates[EmptyTuple], false]
   }
 
   test("HasDuplicates of single element is false") {
-    summon[HasDuplicates[Tuple1[Int]] =:= false]
+    assumeTheSame[HasDuplicates[Tuple1[Int]], false]
   }
 
   test("HasDuplicates of (Int, Int) is true") {
-    summon[HasDuplicates[(Int, Int)] =:= true]
+    assumeTheSame[HasDuplicates[(Int, Int)], true]
   }
 
   test("HasDuplicates of (Int, String) is false") {
-    summon[HasDuplicates[(Int, String)] =:= false]
+    assumeTheSame[HasDuplicates[(Int, String)], false]
   }
 
   test("HasDuplicates of (Int, String, Int) is true") {
-    summon[HasDuplicates[(Int, String, Int)] =:= true]
+    assumeTheSame[HasDuplicates[(Int, String, Int)], true]
   }
 
   test("HasDuplicates of (Int, String, Double) is false") {
-    summon[HasDuplicates[(Int, String, Double)] =:= false]
+    assumeTheSame[HasDuplicates[(Int, String, Double)], false]
   }
 
   test("HasDuplicates detects duplicate at end") {
-    summon[HasDuplicates[(String, Int, String)] =:= true]
+    assumeTheSame[HasDuplicates[(String, Int, String)], true]
   }
 
   test("HasDuplicates of all same type is true") {
-    summon[HasDuplicates[(Int, Int, Int)] =:= true]
+    assumeTheSame[HasDuplicates[(Int, Int, Int)], true]
   }
