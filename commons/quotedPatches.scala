@@ -6,7 +6,6 @@ import language.experimental.separationChecking
 
 import scala.annotation.unused
 
-// Compile-time only: this code runs inside the compiler, where coverage cannot see it.
 // $COVERAGE-OFF$
 
 // Mirrors the priority ordering scala/scala3#26541 gives its two bridging givens in

@@ -5,7 +5,6 @@ import scala.annotation.{publicInBinary, tailrec}
 import scala.language.experimental.{captureChecking, separationChecking}
 import scala.quoted.*
 
-// Compile-time only: this code runs inside the compiler, where coverage cannot see it.
 // $COVERAGE-OFF$
 
 /**

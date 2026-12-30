@@ -6,7 +6,6 @@ import language.experimental.separationChecking
 import scala.quoted.*
 import scala.quoted.QuotedFactoryGivens.given
 
-// Compile-time only: this code runs inside the compiler, where coverage cannot see it.
 // $COVERAGE-OFF$
 
 // Opt-in (`import halotukozak.commons.{maybeToExprFactory, maybeFromExprFactory}`), deliberately not in the
