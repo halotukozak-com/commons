@@ -8,6 +8,9 @@ import scala.annotation.{publicInBinary, tailrec}
 import scala.deriving.Mirror
 import scala.reflect.ClassTag
 
+// Compile-time only: this code runs inside the compiler, where coverage cannot see it.
+// $COVERAGE-OFF$
+
 /**
  * A factory that, given a `Type[T]`, produces a `ToExpr[T]`.
  *
