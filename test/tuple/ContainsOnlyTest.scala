@@ -216,10 +216,8 @@ class ContainsOnlyTest extends munit.FunSuite:
     assumeExists[(Int, String, Boolean) containsOnly Any]
   }
 
-  test("abstract Tuple containsOnly Any") {
-    val tuple: Tuple = (1, "x", true)
-
-    assumeExists[tuple.type containsOnly Any]
+  test("abstract Tuple has no evidence unless one is given") {
+    assert(!compiletime.testing.typeChecks("def summonIt(tuple: Tuple) = summon[tuple.type containsOnly Any]"))
   }
 
   test("EmptyTuple containsOnly Any") {
