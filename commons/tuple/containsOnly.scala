@@ -4,7 +4,6 @@ import language.experimental.captureChecking
 import language.experimental.separationChecking
 
 import scala.NamedTuple.{AnyNamedTuple, Names}
-import scala.annotation.publicInBinary
 import scala.deriving.Mirror
 
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
@@ -15,11 +14,6 @@ object containsOnly extends containsOnlyLowPriority:
 
   private val reusable = new containsOnly[Tuple, Nothing] {}
   def refl[Tup <: Tuple, T]: Tup containsOnly T = reusable
-
-  @deprecated("Kept for binary compatibility with 0.4.0; the evidence is found by induction now", "0.4.1")
-  @publicInBinary private[commons] def given_containsOnly_Tup_T[Tup <: Tuple, T](using =:=[Any, Any])
-    : containsOnly[Tup, T] =
-    refl
 
   /** A constant map `[_] =>> C` makes every element `C`. Unifies even for abstract `Es`. */
   given [Es <: Tuple, C] => (Tuple.Map[Es, [_] =>> C] containsOnly C) = refl
