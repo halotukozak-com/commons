@@ -364,3 +364,33 @@ class ContainsOnlyTest extends munit.FunSuite:
     assumeExists[taken.type containsOnly String]
     assumeExists[dropped.type containsOnly String]
   }
+
+  test("the names of a named tuple are strings") {
+    inline def names[N <: NamedTuple.AnyNamedTuple]: List[String] =
+      compiletime.constValueTuple[NamedTuple.Names[N]].to(List)
+
+    assertEquals(names[(id: Long, name: String)], List("id", "name"))
+  }
+
+  test("the labels of a mirror are strings") {
+    inline def labels[T](using m: scala.deriving.Mirror.ProductOf[T]): List[String] =
+      compiletime.constValueTuple[m.MirroredElemLabels].to(List)
+
+    assertEquals(labels[(Int, String)], List("_1", "_2"))
+  }
+
+  test("Tuple.Map with a bounded type constructor contains only the bound") {
+    type Name[E] <: String = E match
+      case Option[t] => "option"
+      case List[t] => "list"
+    inline def names[Es <: Tuple]: List[String] =
+      compiletime.constValueTuple[Tuple.Map[Es, Name]].to(List)
+
+    assertEquals(names[(Option[Int], List[Int])], List("option", "list"))
+  }
+  test("Tuple.Map with an invariant type constructor still contains its applications") {
+    class Box[T](val value: T)
+    inline def boxes[Es <: Tuple](mapped: Tuple.Map[Es, Box]): List[Box[?]] = mapped.to(List)
+
+    assertEquals(boxes[(Int, String)]((Box(1), Box("a"))).map(_.value), List[Any](1, "a"))
+  }

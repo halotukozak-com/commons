@@ -3,7 +3,9 @@ package halotukozak.commons
 import language.experimental.captureChecking
 import language.experimental.separationChecking
 
+import scala.NamedTuple.{AnyNamedTuple, Names}
 import scala.annotation.publicInBinary
+import scala.deriving.Mirror
 
 type Of[T] = [Tup <: Tuple] =>> Tup containsOnly T
 
@@ -24,6 +26,12 @@ object containsOnly extends containsOnlyLowPriority:
 
   /** A covariant `F` gives `F[e] <: F[Any]` for every element (invariant `F` still needs `refl`). */
   given [Es <: Tuple, F[+_]] => (Tuple.Map[Es, F] containsOnly F[Any]) = refl
+
+  /** The names of a named tuple are strings, although `Names` only says they form a tuple. */
+  given [N <: AnyNamedTuple] => (Names[N] containsOnly String) = refl
+
+  /** The labels of a mirror are strings, although `Mirror` only says they form a tuple. */
+  given (m: Mirror) => (m.MirroredElemLabels containsOnly String) = refl
 
   given [Tup <: Tuple: Of[T], T] => (Tuple.Tail[Tup] containsOnly T) = refl
 
@@ -62,5 +70,8 @@ object containsOnly extends containsOnlyLowPriority:
   given [H <: T, Tail <: Tuple, T] => (Tail allConformTo T) => ((H *: Tail) containsOnly T) = refl
 
 sealed trait containsOnlyLowPriority:
+  /** Every `F[e]` conforms to the upper bound of `F`, such as the result type of a match type. */
+  given [Es <: Tuple, B, F[_] <: B] => (Tuple.Map[Es, F] containsOnly B) = containsOnly.refl
+
   given [Tup <: Tuple: Of[T], This >: Tup <: Tuple, N <: Int, T] => (Tuple.Elem[This, N] <:< T) =
     <:<.refl.asInstanceOf[(Tuple.Elem[This, N] <:< T)]
