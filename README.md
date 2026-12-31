@@ -6,8 +6,8 @@ tuple operations and `FromExpr` / `ToExpr` derivation.
 JVM, Scala.js and Scala Native. Scala 3.9+.
 
 ```scala
-//> using dep com.halotukozak::commons::0.7.0       // scala-cli
-libraryDependencies += "com.halotukozak" %% "commons" % "0.7.0" // sbt
+//> using dep com.halotukozak::commons::0.8.0       // scala-cli
+libraryDependencies += "com.halotukozak" %% "commons" % "0.8.0" // sbt
 ```
 
 The snippets below assume `-Yexplicit-nulls` and these imports:
